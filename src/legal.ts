@@ -53,7 +53,7 @@ ${o.vatId ? `<p>${de ? "Umsatzsteuer-Identifikationsnummer gemäß § 27a UStG" 
 <h2>${de ? "Verbraucherstreitbeilegung" : "Consumer dispute resolution"}</h2>
 <p>${de ? "Wir sind nicht bereit oder verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen." : "We are not willing or obliged to take part in dispute resolution proceedings before a consumer arbitration board."}</p>
 <h2>${de ? "Open Source" : "Open source"}</h2>
-<p>${de ? `field ist freie Software unter der GNU Affero General Public License, Version 3 oder später. Den Quellcode findest du <a href="${esc(env.SOURCE_URL || "https://github.com/shiftbloom-studio/field")}">hier</a>.` : `field is free software under the GNU Affero General Public License, version 3 or later. The source code is <a href="${esc(env.SOURCE_URL || "https://github.com/shiftbloom-studio/field")}">here</a>.`}</p>`;
+<p>${de ? `field ist freie Software unter der MIT-Lizenz. Den Quellcode findest du <a href="${esc(env.SOURCE_URL || "https://github.com/shiftbloom-studio/field")}">hier</a>.` : `field is free software under the MIT License. The source code is <a href="${esc(env.SOURCE_URL || "https://github.com/shiftbloom-studio/field")}">here</a>.`}</p>`;
   return page(env, { lang, title: de ? "Impressum" : "Imprint", other: de ? "/imprint" : "/impressum", body });
 }
 
