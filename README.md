@@ -2,7 +2,7 @@
 
 One dashboard for every shiftbloom app: status, health checks and API tokens in one place.
 
-**Live:** internal, behind Cloudflare Access · **License:** AGPL-3.0-or-later
+**Live:** internal, behind Cloudflare Access · **License:** MIT
 
 The intranet hub of shiftbloom studio. One page that tells you whether everything is up, and one place to clean up after your apps.
 
@@ -153,7 +153,7 @@ Please don't report vulnerabilities in public issues. Use GitHub's private vulne
 
 Copyright © 2026 shiftbloom studio and contributors.
 
-field is free software under the [GNU Affero General Public License](LICENSE), version 3 or (at your option) any later version (`AGPL-3.0-or-later`). If you run a modified field for other people, offer them the source; the footer link (`SOURCE_URL`) is there for that.
+field is free software under the [MIT License](LICENSE). If you run a modified field for other people, offer them the source; the footer link (`SOURCE_URL`) is there for that.
 
 ---
 

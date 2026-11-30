@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "description": "Intranet hub for a team on Cloudflare: health checks, uptime history and admin screens for all your Workers in one place.",
-  "license": "AGPL-3.0-or-later",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
