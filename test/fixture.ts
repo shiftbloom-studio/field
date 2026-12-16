@@ -1,7 +1,7 @@
 // Shared Miniflare setup: field plus fake app Workers behind its service bindings,
 // and app databases seeded with the same schema the real apps use.
 import { readFileSync, readdirSync } from "node:fs";
-import { Miniflare } from "miniflare";
+import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 
 const sql = (f) => readFileSync(new URL(f, import.meta.url), "utf8");
 
@@ -18,10 +18,10 @@ export const APPS = [
 
 export async function boot(extra = {}) {
   const deleted = [];
-  const mf = new Miniflare({
+  // Miniflare 5 takes a new options shape; the fixture keeps the v4 one and converts it.
+  const mf = new Miniflare(convertV4MiniflareOptions({
     ...extra,
     modules: true,
-    modulesRules: [{ type: "ESModule", include: ["**/*.js"] }],
     scriptPath: process.env.FIELD_SCRIPT || new URL("../.build/index.js", import.meta.url).pathname,
     compatibilityDate: "2026-07-01",
     d1Databases: ["DB", "DROP_DB", "CONVERT_DB", "GROW_DB", "ROOTS_DB", "RHIZOME_DB", "LEAF_DB"],
@@ -42,7 +42,7 @@ export async function boot(extra = {}) {
       RHIZOME: async () => Response.json({ ok: true }),
       LEAF: async () => Response.json({ ok: true }),
     },
-  });
+  }));
   const env = await mf.getBindings();
   for (const f of readdirSync(new URL("../migrations/", import.meta.url))) await env.DB.exec(sql(`../migrations/${f}`).replace(/--.*\n/g, "").replace(/\n/g, " ").replace(/;\s*/g, ";\n"));
   const ex = (db, s) => db.exec(s.replace(/\n/g, " "));
