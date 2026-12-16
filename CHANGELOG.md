@@ -1,0 +1,23 @@
+# Changelog
+
+All notable changes to this project are listed here.
+
+## 1.2.0 - 2026-12-17
+
+### Security
+- Same-origin scripts only, with a fresh CSP nonce on every response.
+
+### Added
+- Watch alerts when a production Workers Build fails.
+- Watch allows higher Workers AI limits while a credit period runs.
+- Error tracking and uptime metrics with PostHog.
+
+### Changed
+- Relicensed under the MIT License.
+- miniflare 5, wrangler 4.175; toolchain and dependencies updated to their latest versions; the build now targets ES2025.
+- Workers real-time issues are turned on.
+
+### Fixed
+- Workers Builds are queried in batches of 20 scripts.
+- A 401 from the Builds API is reported as missing permissions.
+- Code quality findings from SonarQube resolved.
