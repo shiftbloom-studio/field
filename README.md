@@ -139,7 +139,7 @@ npm run typecheck
 npm test         # builds, then boots field in Miniflare with fake apps and runs every page and action
 ```
 
-field is written in TypeScript. Wrangler bundles it, so there is no separate build step for deploys.
+field is written in TypeScript. Wrangler bundles it, so there is no separate build step for deploys. `npm run build` is a Wrangler dry-run bundle into `.build/`, which `npm test` runs first (`pretest`).
 
 ## Contributing
 
