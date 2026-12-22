@@ -61,6 +61,32 @@ async function activeClients(env: Env, user: User): Promise<{ id: string; name: 
   return results;
 }
 
+/** Whether an OAuth connection of this client is still open. rhizome before migration 0004 has no such table. */
+async function isConnected(env: Env, clientId: string): Promise<boolean> {
+  const table = await db(env).prepare("SELECT 1 AS ok FROM sqlite_master WHERE type = 'table' AND name = 'oauth_grants'").first();
+  if (!table) return false;
+  return !!(await db(env).prepare("SELECT 1 AS ok FROM oauth_grants WHERE client_id = ? AND revoked_at IS NULL").bind(clientId).first());
+}
+
+/**
+ * Ends every OAuth connection of a client, the way rhizome's own disconnect does (its src/oauth.ts): refresh
+ * tokens, codes not exchanged yet and access tokens. The client is revoked too, unless it also has a live key
+ * that was issued by hand. Those keys stay as they are.
+ */
+async function disconnect(env: Env, clientId: string): Promise<number> {
+  const now = Date.now();
+  const [grants] = await db(env).batch([
+    db(env).prepare("UPDATE oauth_grants SET revoked_at = ?, refresh_hash = NULL, code_hash = NULL WHERE client_id = ? AND revoked_at IS NULL").bind(now, clientId),
+    db(env).prepare("UPDATE api_keys SET revoked_at = ? WHERE client_id = ? AND label = 'oauth' AND revoked_at IS NULL").bind(now, clientId),
+    db(env).prepare(
+      `UPDATE clients SET revoked_at = ?1 WHERE id = ?2 AND revoked_at IS NULL
+          AND NOT EXISTS (SELECT 1 FROM api_keys k WHERE k.client_id = ?2 AND k.label IS NOT 'oauth'
+                             AND k.revoked_at IS NULL AND (k.expires_at IS NULL OR k.expires_at > ?1))`,
+    ).bind(now, clientId),
+  ]);
+  return grants.meta?.changes ?? 0;
+}
+
 export default {
   binds: ["RHIZOME_DB"],
 
@@ -170,7 +196,7 @@ export default {
           WHERE ${where}
           ORDER BY COALESCE(k.revoked_at, c.revoked_at) IS NOT NULL, k.created_at DESC LIMIT 200`,
       ).bind(...binds).all<TokenRow>();
-      return results.map((r) => ({ ...r, created_at: sec(r.created_at), expires_at: sec(r.expires_at), last_used_at: sec(r.last_used_at), revoked_at: sec(r.revoked_at) }));
+      return results.map((r) => ({ ...r, revokeNote: r.label === "oauth" ? "This ends the whole connection: every app connected as this agent has to sign in again." : undefined, created_at: sec(r.created_at), expires_at: sec(r.expires_at), last_used_at: sec(r.last_used_at), revoked_at: sec(r.revoked_at) }));
     },
     async create(env, { label, expiresAt, form, user }) {
       const clientId = String(form.get("client") || "");
@@ -191,10 +217,12 @@ export default {
     async revoke(env, id, user) {
       if (!/^\d{1,12}$/.test(id)) throw new Error("invalid key id");
       const [where, binds] = scope(user);
-      const r = await db(env).prepare(
-        `UPDATE api_keys SET revoked_at = ? WHERE rowid = ? AND revoked_at IS NULL
-            AND client_id IN (SELECT c.id FROM clients c WHERE ${where})`,
-      ).bind(Date.now(), Number(id), ...binds).run();
+      const key = await db(env).prepare(
+        `SELECT k.client_id, k.label FROM api_keys k JOIN clients c ON c.id = k.client_id WHERE k.rowid = ? AND ${where}`,
+      ).bind(Number(id), ...binds).first<{ client_id: string; label: string | null }>();
+      if (!key) return 0;
+      if (key.label === "oauth" && (await isConnected(env, key.client_id))) return disconnect(env, key.client_id);
+      const r = await db(env).prepare("UPDATE api_keys SET revoked_at = ? WHERE rowid = ? AND revoked_at IS NULL").bind(Date.now(), Number(id)).run();
       return r.meta?.changes ?? 0;
     },
   },
