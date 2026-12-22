@@ -92,8 +92,17 @@ test("admin actions", async () => {
   assert.match(r.headers.get("location"), /ok=/);
   r = await post("/apps/grow/actions/logout", { id: "ch1" });
   assert.equal(new URL(r.headers.get("location")).searchParams.get("ok"), "ended 1 sessions");
+  const room = (id) => env.GROW_ROOMS.get(env.GROW_ROOMS.idFromName(id));
+  const channels = async () => (await env.GROW_DB.prepare("SELECT id FROM channels ORDER BY id").all()).results.map((c) => c.id);
+  await env.GROW_DB.exec("INSERT INTO channels (id, name) VALUES ('ch2', 'two'), ('ch3', 'three')");
+  for (const id of ["ch1", "ch2", "ch3"]) await (await room(id).fetch("https://do/init", { method: "POST", body: JSON.stringify({ title: id, stuck: id === "ch3" }) })).text();
   r = await post("/apps/grow/actions/delete-channel", { id: "ch1" });
   assert.match(r.headers.get("location"), /ok=/);
+  assert.equal(await (await room("ch1").fetch("https://do/state")).json(), null, "the room is cleared too");
+  assert.equal((await (await room("ch2").fetch("https://do/state")).json()).title, "ch2", "other rooms stay");
+  r = await post("/apps/grow/actions/delete-channel", { id: "ch3" });
+  assert.match(r.headers.get("location"), /err=Nothing/);
+  assert.deepEqual(await channels(), ["ch2", "ch3"], "a channel whose room was not cleared stays listed");
   r = await post("/apps/roots/actions/sync", { id: "github/petal" });
   assert.match(r.headers.get("location"), /ok=/);
   r = await post("/apps/roots/actions/sync-all", { id: "*" });
@@ -106,7 +115,7 @@ test("admin actions", async () => {
   r = await post("/apps/leaf/actions/delete", { id: "../x" });
   assert.match(r.headers.get("location"), /err=/);
   const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM audit").first();
-  assert.equal(n.n, 13);
+  assert.equal(n.n, 14);
 });
 
 test("legal pages are public and bilingual", async () => {

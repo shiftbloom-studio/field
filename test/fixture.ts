@@ -19,15 +19,18 @@ export const APPS = [
 export async function boot(extra = {}) {
   const deleted = [];
   // Miniflare 5 takes a new options shape; the fixture keeps the v4 one and converts it.
-  const mf = new Miniflare(convertV4MiniflareOptions({
-    ...extra,
+  const { bindings, ...rest } = extra;
+  const mf = new Miniflare(convertV4MiniflareOptions({ workers: [{
+    ...rest,
+    name: "field",
     modules: true,
     scriptPath: process.env.FIELD_SCRIPT || new URL("../.build/index.js", import.meta.url).pathname,
     compatibilityDate: "2026-07-01",
     d1Databases: ["DB", "DROP_DB", "CONVERT_DB", "GROW_DB", "ROOTS_DB", "RHIZOME_DB", "LEAF_DB"],
     r2Buckets: ["CONVERT_FILES", "LEAF_PASTES"],
+    durableObjects: { GROW_ROOMS: { className: "ChannelRoom", scriptName: "grow-cloud" } },
     queueProducers: { ROOTS_QUEUE: "roots-index" },
-    bindings: { APPS, LINKS: [{ name: "GitHub", url: "https://github.com" }], DEV_BYPASS_ACCESS: "true", TZ: "Europe/Berlin", OPERATOR: { name: "Test Operator", street: "Example Street 1", city: "12345 Example City", email: "operator@example.org", authority: { en: "Example Authority", de: "Beispielbehörde" } }, ...extra.bindings },
+    bindings: { APPS, LINKS: [{ name: "GitHub", url: "https://github.com" }], DEV_BYPASS_ACCESS: "true", TZ: "Europe/Berlin", OPERATOR: { name: "Test Operator", street: "Example Street 1", city: "12345 Example City", email: "operator@example.org", authority: { en: "Example Authority", de: "Beispielbehörde" } }, ...bindings },
     serviceBindings: {
       DROP: async (req) => {
         const u = new URL(req.url);
@@ -42,7 +45,26 @@ export async function boot(extra = {}) {
       RHIZOME: async () => Response.json({ ok: true }),
       LEAF: async () => Response.json({ ok: true }),
     },
-  }));
+  }, {
+    // Stand-in for grow's room: keeps what /init sends until /wipe, and "stuck" rooms refuse.
+    name: "grow-cloud",
+    modules: true,
+    compatibilityDate: "2026-07-01",
+    durableObjects: { CHANNEL: "ChannelRoom" },
+    script: `export class ChannelRoom {
+      constructor(ctx) { this.storage = ctx.storage; }
+      async fetch(req) {
+        const path = new URL(req.url).pathname;
+        if (path === "/init") { await this.storage.put("settings", await req.json()); return new Response("ok"); }
+        if (path === "/state") return Response.json((await this.storage.get("settings")) ?? null);
+        if (path !== "/wipe" || req.method !== "POST") return new Response("not found", { status: 404 });
+        if ((await this.storage.get("settings"))?.stuck) return new Response("no", { status: 500 });
+        await this.storage.deleteAll();
+        return Response.json({ ok: true });
+      }
+    }
+    export default { fetch: () => new Response("grow") };`,
+  }] }));
   const env = await mf.getBindings();
   for (const f of readdirSync(new URL("../migrations/", import.meta.url))) await env.DB.exec(sql(`../migrations/${f}`).replace(/--.*\n/g, "").replace(/\n/g, " ").replace(/;\s*/g, ";\n"));
   const ex = (db, s) => db.exec(s.replace(/\n/g, " "));

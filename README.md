@@ -18,7 +18,7 @@ field runs as a single Cloudflare Worker behind Cloudflare Access. Every five mi
   | --- | --- | --- |
   | [drop](https://github.com/shiftbloom-studio/drop) (uploads, pastes, links) | items, storage, views, NSFW flags, expiring soon, token requests waiting | search, filter, delete (through drop's own delete route), approve or reject token requests |
   | convert (file conversion) | jobs, running, failed, output volume, daily quota | delete a job and its files, reset a daily quota counter |
-  | [grow](https://github.com/shiftbloom-studio/grow) (OBS to-do overlays) | channels, active, Twitch-linked, open sessions | sign a channel out, delete a channel |
+  | [grow](https://github.com/shiftbloom-studio/grow) (OBS to-do overlays) | channels, active, Twitch-linked, open sessions | sign a channel out, delete a channel together with its room (tasks and settings; needs the `GROW_ROOMS` Durable Object binding) |
   | [roots](https://github.com/shiftbloom-studio/roots) (knowledge base) | documents, chunks, sources, last indexed | re-sync one source or all of them |
   | [rhizome](https://github.com/shiftbloom-studio/rhizome) (memory for AI agents) | people, agent clients, active keys, last key use | add an agent client together with its first key; owners add a person with the email they sign in with (rhizome migration `0003_user_email.sql`) |
   | [leaf](https://github.com/shiftbloom-studio/leaf) (pastebin) | pastes, text stored, views, new today, expiring soon | search, filter anonymous pastes, delete a paste (with the optional `LEAF_PASTES` R2 binding) |
