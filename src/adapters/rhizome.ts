@@ -218,7 +218,7 @@ export default {
       if (!/^\d{1,12}$/.test(id)) throw new Error("invalid key id");
       const [where, binds] = scope(user);
       const key = await db(env).prepare(
-        `SELECT k.client_id, k.label FROM api_keys k JOIN clients c ON c.id = k.client_id WHERE k.rowid = ? AND ${where}`,
+        `SELECT k.client_id, k.label FROM api_keys k JOIN clients c ON c.id = k.client_id WHERE k.rowid = ? AND k.revoked_at IS NULL AND ${where}`,
       ).bind(Number(id), ...binds).first<{ client_id: string; label: string | null }>();
       if (!key) return 0;
       if (key.label === "oauth" && (await isConnected(env, key.client_id))) return disconnect(env, key.client_id);

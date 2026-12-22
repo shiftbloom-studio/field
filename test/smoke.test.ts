@@ -243,6 +243,9 @@ test("revoking a connector's token ends the whole connection, with and without r
   await db.exec("CREATE TABLE oauth_grants (id TEXT PRIMARY KEY, oauth_client_id TEXT NOT NULL, client_id TEXT NOT NULL, code_hash TEXT UNIQUE, code_challenge TEXT, redirect_uri TEXT, code_expires_at INTEGER, refresh_hash TEXT UNIQUE, refresh_expires_at INTEGER, created_at INTEGER NOT NULL, revoked_at INTEGER)");
   await db.exec(`INSERT INTO oauth_grants (id, oauth_client_id, client_id, code_hash, refresh_hash, refresh_expires_at, created_at) VALUES ('g1','m','co1',NULL,'r1',${now + 1e9},${now}), ('g2','m','co1','code',NULL,NULL,${now}), ('g3','m','co2',NULL,'r3',${now + 1e9},${now})`);
   assert.match(await (await get("/apps/rhizome")).text(), /This ends the whole connection/);
+  // a stale page: the token was revoked before, so the open connection stays
+  assert.match((await post("/apps/rhizome/tokens/revoke", { id: await rowid("o0") })).headers.get("location"), /ok=That/);
+  assert.equal(await revokedAt("oauth_grants", "id", "g1"), null);
   await revoke("o1");
   const open = () => db.prepare("SELECT id FROM oauth_grants WHERE revoked_at IS NULL OR refresh_hash IS NOT NULL OR code_hash IS NOT NULL").all().then((r) => r.results.map((g) => g.id));
   assert.deepEqual(await open(), ["g3"], "another client's connection stays");
