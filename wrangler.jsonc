@@ -33,6 +33,10 @@
   ],
   "queues": { "producers": [{ "binding": "ROOTS_QUEUE", "queue": "roots-index" }] },
 
+  // grow's channel rooms, needed to delete a channel. script_name is the name of your grow Worker,
+  // which has to be deployed first. Without grow, remove this block.
+  "durable_objects": { "bindings": [{ "name": "GROW_ROOMS", "class_name": "ChannelRoom", "script_name": "grow-cloud" }] },
+
   // Health checks go through service bindings: no public round trip, no Access in the way.
   "services": [
     { "binding": "DROP", "service": "drop" },

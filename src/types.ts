@@ -64,6 +64,8 @@ export interface Env extends PostHogEnv {
   DROP_DB?: D1Database;
   CONVERT_DB?: D1Database;
   GROW_DB?: D1Database;
+  /** grow's ChannelRoom Durable Objects (class lives in the grow Worker), needed to delete a channel. */
+  GROW_ROOMS?: DurableObjectNamespace;
   ROOTS_DB?: D1Database;
   RHIZOME_DB?: D1Database;
   LEAF_DB?: D1Database;

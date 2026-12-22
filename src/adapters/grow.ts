@@ -48,7 +48,7 @@ export default {
         rows: results,
         rowActions: [
           { action: "logout", label: "sign out", confirm: "End all sessions of this channel?" },
-          { action: "delete-channel", label: "delete", confirm: "Delete this channel? Its overlay links stop working right away.", danger: true },
+          { action: "delete-channel", label: "delete", confirm: "Delete this channel for good? This removes its tasks with the chat names on them, its settings, its sign-ins and its Twitch link, and disconnects open dashboards and overlays.", danger: true },
         ],
       }],
     };
@@ -64,6 +64,11 @@ export default {
       const id = String(form.get("id") || "");
       const ch = await db(env).prepare("SELECT id, name FROM channels WHERE id = ?").bind(id).first<{ id: string; name: string }>();
       if (!ch) throw new Error("channel no longer exists");
+      if (!env.GROW_ROOMS) throw new Error("Nothing was deleted: field needs the GROW_ROOMS binding to clear the channel's room, see the README.");
+      // The room first, as grow does it: if this fails, the channel is still listed and can be deleted again.
+      const room = await env.GROW_ROOMS.get(env.GROW_ROOMS.idFromName(id)).fetch("https://do/wipe", { method: "POST" });
+      await room.body?.cancel();
+      if (!room.ok) throw new Error(`Nothing was deleted: the channel's room answered HTTP ${room.status}.`);
       await db(env).batch([
         db(env).prepare("DELETE FROM sessions WHERE channel_id = ?").bind(id),
         db(env).prepare("DELETE FROM channels WHERE id = ?").bind(id),

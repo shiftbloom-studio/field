@@ -2,6 +2,11 @@
 
 All notable changes to this project are listed here.
 
+## Unreleased
+
+### Changed
+- Deleting a grow channel also clears its room. This needs the new `GROW_ROOMS` Durable Object binding from `wrangler.jsonc`; without it field refuses to delete channels.
+
 ## 1.2.0 - 2026-12-17
 
 ### Security
