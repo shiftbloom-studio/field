@@ -126,7 +126,7 @@ field writes tokens straight into the app's own D1 database, in the format that 
 | rhizome | `api_keys` (one client per agent and provider) | `rz_` + 32 characters | epoch milliseconds | rhizome migration `0002_key_label_expiry.sql` |
 | leaf | `api_tokens` | `leaf_` + 40 characters | unix seconds | leaf migration `0001_init.sql` |
 
-Expiry choices are 30, 90 or 180 days, one year, a date (end of that day, UTC) or never. Creating and revoking are written to the audit log with label and token prefix. For rhizome you either pick an existing agent client or choose *new agent…* and enter its agent and provider slugs; the new client gets rhizome's default grants (shared profile, all projects, its own agent scope).
+Expiry choices are 30, 90 or 180 days, one year, a date (end of that day, UTC) or never. Creating and revoking are written to the audit log with label and token prefix. For rhizome you either pick an existing agent client or choose *new agent…* and enter its agent and provider slugs; the new client gets rhizome's default grants (shared profile, all projects, its own agent scope). Tokens labelled `oauth` belong to a connector that signed in to rhizome; revoking one ends the whole connection, and keys you issued by hand for the same client stay valid.
 
 To add tokens for another app, give its adapter a `tokens` provider (`list`, `create`, `revoke`, optional `fields`), see `src/tokens.ts` and the types in `src/types.ts`.
 

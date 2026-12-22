@@ -242,6 +242,8 @@ export interface TokenRow {
   expires_at: number | null;
   last_used_at: number | null;
   revoked_at: number | null;
+  /** Replaces the usual second sentence of the revoke confirmation. */
+  revokeNote?: string;
 }
 
 export interface TokenInput {

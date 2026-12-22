@@ -225,6 +225,40 @@ test("overview cards show the app URL and link to its API tokens", async () => {
   assert.match(await (await get("/apps/drop")).text(), /<section id="tokens">/);
 });
 
+test("revoking a connector's token ends the whole connection, with and without rhizome's OAuth tables", async () => {
+  const db = env.RHIZOME_DB;
+  const now = Date.now();
+  const rowid = async (hash) => String((await db.prepare("SELECT rowid AS id FROM api_keys WHERE hash = ?").bind(hash).first()).id);
+  const revokedAt = async (table, col, v) => (await db.prepare(`SELECT revoked_at FROM ${table} WHERE ${col} = ?`).bind(v).first()).revoked_at;
+  const revoke = async (hash) => assert.match((await post("/apps/rhizome/tokens/revoke", { id: await rowid(hash) })).headers.get("location"), /ok=Token/);
+  await db.exec(`INSERT INTO clients VALUES ('co1','u1','a','a','x','{}',${now},NULL), ('co2','u1','b','b','x','{}',${now},NULL)`);
+  await db.exec(`INSERT INTO api_keys (hash, prefix, client_id, created_at, label, expires_at) VALUES ('o0','rz_o0','co1',${now},'oauth',${now + 1e6}), ('o1','rz_o1','co1',${now},'oauth',${now + 1e6}), ('o2','rz_o2','co1',${now},'oauth',${now + 1e6}), ('o3','rz_o3','co2',${now},'oauth',${now - 1}), ('hand','rz_ha','co2',${now},'desk',NULL)`);
+
+  // before rhizome migration 0004: only the token itself
+  await revoke("o0");
+  assert.ok(await revokedAt("api_keys", "hash", "o0"));
+  assert.equal(await revokedAt("api_keys", "hash", "o1"), null);
+  assert.equal(await revokedAt("clients", "id", "co1"), null);
+
+  await db.exec("CREATE TABLE oauth_grants (id TEXT PRIMARY KEY, oauth_client_id TEXT NOT NULL, client_id TEXT NOT NULL, code_hash TEXT UNIQUE, code_challenge TEXT, redirect_uri TEXT, code_expires_at INTEGER, refresh_hash TEXT UNIQUE, refresh_expires_at INTEGER, created_at INTEGER NOT NULL, revoked_at INTEGER)");
+  await db.exec(`INSERT INTO oauth_grants (id, oauth_client_id, client_id, code_hash, refresh_hash, refresh_expires_at, created_at) VALUES ('g1','m','co1',NULL,'r1',${now + 1e9},${now}), ('g2','m','co1','code',NULL,NULL,${now}), ('g3','m','co2',NULL,'r3',${now + 1e9},${now})`);
+  assert.match(await (await get("/apps/rhizome")).text(), /This ends the whole connection/);
+  // a stale page: the token was revoked before, so the open connection stays
+  assert.match((await post("/apps/rhizome/tokens/revoke", { id: await rowid("o0") })).headers.get("location"), /ok=That/);
+  assert.equal(await revokedAt("oauth_grants", "id", "g1"), null);
+  await revoke("o1");
+  const open = () => db.prepare("SELECT id FROM oauth_grants WHERE revoked_at IS NULL OR refresh_hash IS NOT NULL OR code_hash IS NOT NULL").all().then((r) => r.results.map((g) => g.id));
+  assert.deepEqual(await open(), ["g3"], "another client's connection stays");
+  assert.ok(await revokedAt("api_keys", "hash", "o2"));
+  assert.ok(await revokedAt("clients", "id", "co1"));
+
+  // an expired access token still ends the connection; a key issued by hand keeps the client alive
+  await revoke("o3");
+  assert.deepEqual(await open(), []);
+  assert.equal(await revokedAt("api_keys", "hash", "hand"), null);
+  assert.equal(await revokedAt("clients", "id", "co2"), null);
+});
+
 test("owners add rhizome people with a linked email", async () => {
   let r = await post("/apps/rhizome/actions/add-person", { id: "*", name: "  New  Member ", email: " New@Example.org " });
   assert.match(r.headers.get("location"), /ok=/);
