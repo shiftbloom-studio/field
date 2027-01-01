@@ -16,7 +16,7 @@ export interface App {
   health?: string;
   /** HTTP statuses that count as healthy, default 200–399 */
   expect?: number[];
-  /** admin adapter: drop | convert | grow | roots | rhizome | leaf */
+  /** admin adapter: drop | convert | grow | roots | rhizome | leaf, or remote for an app that brings its own screen */
   adapter?: string;
   /** name of a D1 binding that is probed alongside the HTTP check */
   db?: string;
@@ -104,6 +104,8 @@ export interface User {
   email: string;
   /** Listed in OWNER_EMAILS. Everyone else who passes Access is a member. */
   owner: boolean;
+  /** The Access token of this request, handed on to apps with the remote adapter. Never store or log it. */
+  token?: string;
 }
 
 // ---------- D1 rows of field's own database ----------
@@ -189,8 +191,8 @@ export interface Column {
 export interface Action {
   action: string;
   label: string;
-  /** Text inputs posted along with the action, e.g. a name and an email. */
-  inputs?: { name: string; placeholder: string; type?: "text" | "email"; required?: boolean; maxlength?: number }[];
+  /** Inputs posted along with the action, e.g. a name and an email. */
+  inputs?: { name: string; placeholder: string; type?: "text" | "email" | "date" | "file"; value?: string; min?: string; required?: boolean; maxlength?: number }[];
   confirm?: string;
   danger?: boolean;
   when?: (row: Row) => unknown;
@@ -220,9 +222,17 @@ export interface Panel {
 export interface ActionResult {
   target: string;
   message: string;
+  /** A file the action made. The page that answers the action saves it. */
+  file?: ActionFile;
 }
 
-export type ActionFn = (env: Env, app: App, form: FormData, ctx?: ExecutionContext) => Promise<ActionResult>;
+export interface ActionFile {
+  name: string;
+  type: string;
+  base64: string;
+}
+
+export type ActionFn = (env: Env, app: App, form: FormData, ctx: ExecutionContext, user: User) => Promise<ActionResult>;
 
 export interface TokenField {
   name: string;
@@ -275,9 +285,10 @@ export interface TokenProvider {
 
 export interface Adapter {
   binds: string[];
-  stats: (env: Env, app: App) => Promise<Tile[]>;
+  stats: (env: Env, app: App, user: User) => Promise<Tile[]>;
   panel: (env: Env, app: App, params: URLSearchParams, user: User) => Promise<Panel>;
-  actions: Record<string, ActionFn>;
+  /** By name, or a function for an app whose actions field does not know. */
+  actions: Record<string, ActionFn> | ((name: string) => ActionFn);
   /** Actions only owners (OWNER_EMAILS) may see and run. */
   ownerOnly?: string[];
   tokens?: TokenProvider;

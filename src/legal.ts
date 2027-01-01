@@ -1,13 +1,14 @@
 // Imprint (§ 5 DDG) and privacy policy (Art. 13 GDPR), in English and German.
 // Every operator detail comes from the OPERATOR var in wrangler.jsonc, never from code.
 // Keep the two languages in step: when one changes, change the other.
+import { apps } from "./config.ts";
 import { phKey } from "./posthog.ts";
 import { esc } from "./brand.ts";
 import { layout } from "./ui.ts";
 import { watchEnabled } from "./watch.ts";
 import type { Env, Localized, Operator } from "./types.ts";
 
-const UPDATED: Record<string, string> = { en: "Last updated 26 November 2026", de: "Stand: 26. November 2026" };
+const UPDATED: Record<string, string> = { en: "Last updated 1 January 2027", de: "Stand: 1. Januar 2027" };
 
 function operator(env: Env): Operator | null {
   let o: any = env.OPERATOR; // raw var: an object, or JSON text
@@ -71,6 +72,7 @@ export function privacy(env: Env, lang: string, host: string): string {
   const de = lang === "de";
   const h = esc(host);
   const watch = watchEnabled(env);
+  const remote = apps(env).some((a) => a.adapter === "remote");
   const controller = o
     ? `${address(o, lang)}<p>${de ? "E-Mail" : "Email"}: <a href="mailto:${esc(o.email)}">${esc(o.email)}</a></p>`
     : missing(lang);
@@ -85,7 +87,7 @@ export function privacy(env: Env, lang: string, host: string): string {
 <p>Cloudflare, Inc., 101 Townsend St., San Francisco, CA 94107, USA, liefert field in unserem Auftrag aus und betreibt den Worker, die Datenbank (D1) und die Anmeldung. Dazu verarbeitet Cloudflare deine IP-Adresse, die aufgerufene Adresse, den Zeitpunkt und Angaben, die dein Browser mitsendet, etwa den User-Agent. Anfragen an unseren Worker werden protokolliert, um Fehler zu finden; diese Protokolle werden nach spätestens 7 Tagen gelöscht. Schriften lädt dein Browser über field selbst, nicht von Dritten.</p>
 <p>Rechtsgrundlage ist unser berechtigtes Interesse an einem sicheren und zuverlässigen Betrieb (Art. 6 Abs. 1 lit. f DSGVO). Cloudflare verarbeitet die Daten als unser Auftragsverarbeiter auf Grundlage eines Auftragsverarbeitungsvertrags (Art. 28 DSGVO). Cloudflare, Inc. ist nach dem EU-U.S. Data Privacy Framework zertifiziert, für das ein Angemessenheitsbeschluss der Europäischen Kommission besteht (Art. 45 DSGVO); der Vertrag enthält zusätzlich die EU-Standardvertragsklauseln. Mehr dazu in der <a href="https://www.cloudflare.com/de-de/privacypolicy/">Datenschutzerklärung von Cloudflare</a>.</p>
 <h2>Anmeldung</h2>
-<p>Vor field steht Cloudflare Access. Bei der Anmeldung verarbeitet Cloudflare deine E-Mail-Adresse und prüft, ob sie freigegeben ist. Nach der Anmeldung setzt Cloudflare das Cookie „CF_Authorization“, das dich für bis zu 24 Stunden angemeldet hält. Es ist für die Anmeldung technisch erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG). field liest daraus nur deine E-Mail-Adresse, um sie oben rechts anzuzeigen und im Protokoll zu vermerken.</p>
+<p>Vor field steht Cloudflare Access. Bei der Anmeldung verarbeitet Cloudflare deine E-Mail-Adresse und prüft, ob sie freigegeben ist. Nach der Anmeldung setzt Cloudflare das Cookie „CF_Authorization“, das dich für bis zu 24 Stunden angemeldet hält. Es ist für die Anmeldung technisch erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG). field liest daraus nur deine E-Mail-Adresse, um sie oben rechts anzuzeigen und im Protokoll zu vermerken.${remote ? " Diensten, die ihre Verwaltungsansicht selbst mitbringen, gibt field deine Anmeldung weiter, damit sie prüfen können, was du dort sehen und ändern darfst." : ""}</p>
 <h2>Protokoll der Verwaltungsaktionen</h2>
 <p>Wenn du in field etwas änderst, etwa einen Upload löschst oder eine Quelle neu synchronisierst, speichern wir deine E-Mail-Adresse, den Zeitpunkt, den Dienst, die Aktion, ihr Ziel und das Ergebnis. So bleibt nachvollziehbar, wer was geändert hat. Die Einträge werden nach einem Jahr gelöscht. Rechtsgrundlage ist unser berechtigtes Interesse an nachvollziehbaren Änderungen an unseren Diensten (Art. 6 Abs. 1 lit. f DSGVO).</p>
 <h2>Verfügbarkeitsprüfungen</h2>
@@ -106,7 +108,7 @@ ${phKey(env) ? PH_DE : ""}<h2>E-Mail</h2>
 <p>Cloudflare, Inc., 101 Townsend St., San Francisco, CA 94107, USA, delivers field on our behalf and runs its Worker, its database (D1) and the sign-in. To do so, Cloudflare processes your IP address, the address you request, the time, and details your browser sends, such as its user agent. Requests to our Worker are logged so we can find errors; these logs are deleted after at most 7 days. Your browser loads fonts through field itself, not from third parties.</p>
 <p>The legal basis is our legitimate interest in running field securely and reliably (Art. 6(1)(f) GDPR). Cloudflare processes the data as our processor under a data processing agreement (Art. 28 GDPR). Cloudflare, Inc. is certified under the EU-U.S. Data Privacy Framework, for which the European Commission has adopted an adequacy decision (Art. 45 GDPR); the agreement also contains the EU standard contractual clauses. More in <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare's privacy policy</a>.</p>
 <h2>Sign-in</h2>
-<p>field sits behind Cloudflare Access. When you sign in, Cloudflare processes your email address and checks whether it is approved. After sign-in, Cloudflare sets the cookie "CF_Authorization", which keeps you signed in for up to 24 hours. It is strictly necessary for signing in (§ 25(2) no. 2 TDDDG). field reads only your email address from it, to show it in the header and to note it in the audit log.</p>
+<p>field sits behind Cloudflare Access. When you sign in, Cloudflare processes your email address and checks whether it is approved. After sign-in, Cloudflare sets the cookie "CF_Authorization", which keeps you signed in for up to 24 hours. It is strictly necessary for signing in (§ 25(2) no. 2 TDDDG). field reads only your email address from it, to show it in the header and to note it in the audit log.${remote ? " field passes your sign-in on to services that bring their own admin view, so they can check what you may see and change there." : ""}</p>
 <h2>Audit log</h2>
 <p>When you change something in field, for example delete an upload or re-sync a source, we store your email address, the time, the service, the action, its target and the result, so it stays clear who changed what. Entries are deleted after one year. The legal basis is our legitimate interest in traceable changes to our services (Art. 6(1)(f) GDPR).</p>
 <h2>Health checks</h2>

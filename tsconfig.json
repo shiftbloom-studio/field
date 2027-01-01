@@ -1,7 +1,7 @@
 {
   "compilerOptions": {
     "target": "ES2025",
-    "lib": ["ES2025"],
+    "lib": ["ES2025", "ESNext.TypedArrays"],
     "module": "esnext",
     "moduleResolution": "bundler",
     "types": ["@cloudflare/workers-types"],

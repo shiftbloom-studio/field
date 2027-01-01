@@ -4,7 +4,12 @@ All notable changes to this project are listed here.
 
 ## Unreleased
 
+### Added
+- Admin screens that an app brings itself (`"adapter": "remote"`): the app says over its service binding what to show and does the work, field draws it and passes on the person's Access token. See the README.
+- Actions can ask for a date or a file, and can answer with a file, which the page then saves.
+
 ### Changed
+- Status cells show `expired` and `revoked` in the same colours as the list of API tokens.
 - Deleting a grow channel also clears its room. This needs the new `GROW_ROOMS` Durable Object binding from `wrangler.jsonc`; without it field refuses to delete channels.
 
 ## 1.2.0 - 2026-12-17
