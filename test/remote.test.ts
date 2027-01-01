@@ -24,7 +24,7 @@ async function shop(req) {
     return Response.json({
       actions: [
         { action: "import", label: "import", inputs: [{ name: "list", placeholder: "price list", type: "file", required: true }] },
-        { action: "export", label: "export" },
+        { action: "export", label: "export", inputs: [{ name: "x", placeholder: "x", type: '"><script>1', maxlength: '"><script>2' }] },
       ],
       tables: [{
         title: "Orders",
@@ -75,6 +75,7 @@ test("the screen is what the app answers, and a row shows only the actions it of
   assert.match(page, /enctype="multipart\/form-data"[^>]*><input type="hidden" name="id" value="\*"><label>price list<input type="file" name="list"/);
   assert.equal(page.match(/<input type="date" name="day"[^>]* value="2030-01-31" min="2030-01-01">/g).length, 2);
   assert.equal(page.match(/actions\/cancel"/g).length, 1);
+  assert.doesNotMatch(page, /<script[^>]*>[12]/, "nothing an app answers becomes markup");
 });
 
 test("an action gets the form, its message goes to the page and the audit log, and so does an error", async () => {

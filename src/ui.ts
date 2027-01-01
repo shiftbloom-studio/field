@@ -236,7 +236,7 @@ function cell(col: Column, row: Row, tz: string): string {
 const cap = (t: unknown): string => String(t).charAt(0).toUpperCase() + String(t).slice(1);
 /** A date or file input shows no placeholder, so its text stands before it. In a table the button next to it says enough. */
 const actionInput = (i: NonNullable<Action["inputs"]>[number], inTable: boolean): string => {
-  const input = `<input type="${i.type || "text"}" name="${esc(i.name)}" placeholder="${esc(i.placeholder)}" aria-label="${esc(i.placeholder)}"${i.value ? ` value="${esc(i.value)}"` : ""}${i.min ? ` min="${esc(i.min)}"` : ""}${i.required ? " required" : ""}${i.maxlength ? ` maxlength="${i.maxlength}"` : ""}>`;
+  const input = `<input type="${esc(i.type || "text")}" name="${esc(i.name)}" placeholder="${esc(i.placeholder)}" aria-label="${esc(i.placeholder)}"${i.value ? ` value="${esc(i.value)}"` : ""}${i.min ? ` min="${esc(i.min)}"` : ""}${i.required ? " required" : ""}${i.maxlength ? ` maxlength="${esc(i.maxlength)}"` : ""}>`;
   return !inTable && (i.type === "date" || i.type === "file") ? `<label>${esc(i.placeholder)}${input}</label>` : input;
 };
 const actionForm = (appId: string, a: Action, id: unknown, cls = ""): string =>
