@@ -29,7 +29,7 @@ export function isOwner(env: Env, email: string): boolean {
   return list.includes(email.trim().toLowerCase());
 }
 
-/** Returns { email, owner } for a valid Access token, otherwise null. */
+/** Returns { email, owner, token } for a valid Access token, otherwise null. */
 export async function verifyAccess(request: Request, env: Env): Promise<User | null> {
   const token =
     request.headers.get("Cf-Access-Jwt-Assertion") ||
@@ -59,5 +59,5 @@ export async function verifyAccess(request: Request, env: Env): Promise<User | n
   if (!auds.includes(env.ACCESS_AUD)) return null;
   // Service tokens carry no email, so they never count as an owner.
   const email = payload.email || payload.common_name || "service-token";
-  return { email, owner: !!payload.email && isOwner(env, payload.email) };
+  return { email, owner: !!payload.email && isOwner(env, payload.email), token };
 }

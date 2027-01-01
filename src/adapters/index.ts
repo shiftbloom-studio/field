@@ -4,16 +4,18 @@ import grow from "./grow.ts";
 import roots from "./roots.ts";
 import rhizome from "./rhizome.ts";
 import leaf from "./leaf.ts";
+import remote from "./remote.ts";
 
 import type { Adapter, App, Env, TokenProvider } from "../types.ts";
 
-const ADAPTERS: Record<string, Adapter> = { drop, convert, grow, roots, rhizome, leaf };
+const ADAPTERS: Record<string, Adapter> = { drop, convert, grow, roots, rhizome, leaf, remote };
 
 /** The admin adapter for an app, or null if none is configured or its bindings are missing. */
 export function adapterFor(env: Env, app: App | null | undefined): Adapter | null {
   const a = app?.adapter && ADAPTERS[app.adapter];
   if (!a) return null;
-  if (!a.binds.every((b) => env[b])) return null;
+  const binds = a === remote ? [app.service || ""] : a.binds;
+  if (!binds.every((b) => env[b])) return null;
   return a;
 }
 

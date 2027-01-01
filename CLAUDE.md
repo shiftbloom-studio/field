@@ -12,10 +12,10 @@ TypeScript with erasable syntax only (no enums or namespaces; imports use `.ts` 
 
 - `src/index.ts` router, CSP/nonce handling, cron entry; `src/auth.ts` Cloudflare Access JWT check and roles.
 - `src/health.ts` probes, uptime, incidents; `src/watch.ts` account watchers (Workers AI usage, Access changes, Workers Builds).
-- `src/adapters/` one file per app (`drop`, `convert`, `grow`, `roots`, `rhizome`, `leaf`) exporting `binds`, `stats()`, `panel()`, `actions`; `index.ts` registers them. `src/tokens.ts` API-token forms.
+- `src/adapters/` one file per app (`drop`, `convert`, `grow`, `roots`, `rhizome`, `leaf`) exporting `binds`, `stats()`, `panel()`, `actions`; `index.ts` registers them. `remote` is for apps that bring their own screen over their service binding. `src/tokens.ts` API-token forms.
 - `src/config.ts` reads `APPS`/`LINKS` from vars; `src/types.ts` holds `Env` and the `Adapter` type.
 - `src/ui.ts`, `assets.ts`, `bloom.ts`, `brand.ts`, `legal.ts` (imprint/privacy EN+DE), `posthog.ts`.
-- `migrations/` D1 schema for field-db; `test/` smoke, roles, watch, alert, posthog tests with a fake-app fixture.
+- `migrations/` D1 schema for field-db; `test/` smoke, roles, remote, watch, alert, posthog tests with a fake-app fixture.
 
 ## Commands
 

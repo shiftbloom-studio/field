@@ -1,7 +1,7 @@
 import { WATCHERS } from "./watch.ts";
 import { EXPIRY_CHOICES, tokenState } from "./tokens.ts";
 import { bloom, css, esc, SPARK } from "./brand.ts";
-import type { Action, App, AuditRow, Bucket, CheckRow, Column, CreatedToken, Env, Filter, IncidentRow, Link, Panel, Row, StateRow, Table, Tile, TokenField, TokensView, User } from "./types.ts";
+import type { Action, ActionFile, App, AuditRow, Bucket, CheckRow, Column, CreatedToken, Env, Filter, IncidentRow, Link, Panel, Row, StateRow, Table, Tile, TokenField, TokensView, User } from "./types.ts";
 
 type Health = { cls: "idle" | "up" | "down" | "warn"; text: string };
 
@@ -72,6 +72,11 @@ const flash = (params: URLSearchParams): string => {
   if (err) return `<div class="flash err unfold"><span class="seed down"></span>${esc(err)}</div>`;
   return "";
 };
+
+/** Saves the file an action made, then takes the action's URL out of the address bar so a reload doesn't run it again. */
+const fileReady = (app: App, f: ActionFile): string =>
+  `<div class="flash ok unfold"><span class="seed up"></span><span>Your file: <a id="file" download="${esc(f.name)}" href="data:${esc(f.type)};base64,${esc(f.base64)}">${esc(f.name)}</a></span></div>
+<script>document.getElementById('file').click();history.replaceState(null,'','/apps/${esc(app.id)}')</script>`;
 
 // ---------- overview ----------
 const homeCss = `
@@ -196,6 +201,9 @@ section{margin-top:44px}section>header{display:flex;justify-content:space-betwee
 .filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .filters form{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .filters label{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--ink60)}
+section>header .filters{gap:12px 28px}section>header .filters label{flex-wrap:wrap}
+td.act:has(input:not([type=hidden])){white-space:normal;& form{display:inline-flex;gap:6px;margin:3px 0}}
+input[type=file]{max-width:100%;padding:6px 14px 6px 7px}input[type=file]::file-selector-button{font:600 12px/1 var(--sans);color:var(--ink);background:var(--warm);border:0;border-radius:999px;padding:8px 12px;margin-right:10px;cursor:pointer}
 .errbox{font:12px/1.5 var(--mono);color:var(--root);background:var(--blush);border-radius:12px;padding:12px 14px;margin-top:14px;white-space:pre-wrap;word-break:break-word}
 pre.detail{font:12px/1.5 var(--mono);background:var(--ink);color:#fff;border-radius:12px;padding:12px 14px;overflow:auto;margin:14px 0 0}
 `;
@@ -217,7 +225,7 @@ function cell(col: Column, row: Row, tz: string): string {
     case "flag": return v ? `<span class="tag">${esc(col.text)}</span>` : "";
     case "status": {
       const s = String(v || "");
-      const bad = /fail|error/i.test(s), busy = /syncing|running|uploading|queued|processing|converting|pending/i.test(s);
+      const bad = /fail|error|revoked/i.test(s), busy = /syncing|running|uploading|queued|processing|converting|pending|expired/i.test(s);
       return `<span class="status"><span class="seed ${bad ? "down" : busy ? "warn" : "up"}"></span>${esc(s)}</span>`;
     }
     case "muted": return v ? `<span class="muted clip mono" title="${esc(v)}" style="font-size:12px">${esc(v)}</span>` : "";
@@ -226,8 +234,13 @@ function cell(col: Column, row: Row, tz: string): string {
 }
 
 const cap = (t: unknown): string => String(t).charAt(0).toUpperCase() + String(t).slice(1);
+/** A date or file input shows no placeholder, so its text stands before it. In a table the button next to it says enough. */
+const actionInput = (i: NonNullable<Action["inputs"]>[number], inTable: boolean): string => {
+  const input = `<input type="${i.type || "text"}" name="${esc(i.name)}" placeholder="${esc(i.placeholder)}" aria-label="${esc(i.placeholder)}"${i.value ? ` value="${esc(i.value)}"` : ""}${i.min ? ` min="${esc(i.min)}"` : ""}${i.required ? " required" : ""}${i.maxlength ? ` maxlength="${i.maxlength}"` : ""}>`;
+  return !inTable && (i.type === "date" || i.type === "file") ? `<label>${esc(i.placeholder)}${input}</label>` : input;
+};
 const actionForm = (appId: string, a: Action, id: unknown, cls = ""): string =>
-  `<form method="post" action="/apps/${esc(appId)}/actions/${esc(a.action)}"${a.confirm ? ` data-confirm="${esc(a.confirm)}"` : ""}><input type="hidden" name="id" value="${esc(id)}">${(a.inputs || []).map((i) => `<input type="${i.type || "text"}" name="${esc(i.name)}" placeholder="${esc(i.placeholder)}" aria-label="${esc(i.placeholder)}"${i.required ? " required" : ""}${i.maxlength ? ` maxlength="${i.maxlength}"` : ""}>`).join("")}<button class="btn sm ${a.danger ? "danger" : "ghost"} ${cls}">${esc(cap(a.label))}</button></form>`;
+  `<form method="post" action="/apps/${esc(appId)}/actions/${esc(a.action)}"${a.inputs?.some((i) => i.type === "file") ? ` enctype="multipart/form-data"` : ""}${a.confirm ? ` data-confirm="${esc(a.confirm)}"` : ""}><input type="hidden" name="id" value="${esc(id)}">${(a.inputs || []).map((i) => actionInput(i, id !== "*")).join("")}<button class="btn sm ${a.danger ? "danger" : "ghost"} ${cls}">${esc(cap(a.label))}</button></form>`;
 
 function renderTable(app: App, t: Table, tz: string): string {
   const key = t.key || ((r: Row) => r.id);
@@ -262,15 +275,15 @@ function renderFilters(filters: Filter[] | undefined, params: URLSearchParams): 
 
 export function appPage(
   env: Env,
-  { user, app, state, up, strip7d, checks, incidents, tiles, panel, panelError, tokens, params, tz }: {
+  { user, app, state, up, strip7d, checks, incidents, tiles, panel, panelError, tokens, params, file, tz }: {
     user: User; app: App; state: StateRow | null; up: Record<"d1" | "d7" | "d30", Record<string, number | null>>; strip7d: Bucket[];
     checks: CheckRow[]; incidents: IncidentRow[]; tiles: Tile[] | null; panel: Panel | null; panelError: string | null;
-    tokens: TokensView | null | undefined; params: URLSearchParams; tz: string;
+    tokens: TokensView | null | undefined; params: URLSearchParams; file?: ActionFile; tz: string;
   },
 ): string {
   const h = health(state, app);
   const detail = state?.detail ? (() => { try { return JSON.stringify(JSON.parse(state.detail!), null, 2); } catch { return state.detail; } })() : "";
-  const body = `${flash(params)}
+  const body = `${file ? fileReady(app, file) : flash(params)}
 <div class="head"><div><span class="label"><a href="/" style="color:inherit">overview</a> / ${esc(app.id)}</span><h1 style="margin-top:10px">${esc(app.name)}<em>.</em></h1><p>${esc(app.blurb || "")}</p></div>
 <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="status"><span class="seed ${h.cls}"></span>${h.text}${state?.since ? ` · for ${esc(dur(Date.now() / 1000 - state.since))}` : ""}</span>
 ${app.status !== "planned" ? `<form method="post" action="/apps/${esc(app.id)}/check"><button class="btn sm ghost">Check now</button></form>` : ""}

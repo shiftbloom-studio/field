@@ -12,7 +12,7 @@ import { imprint, privacy } from "./legal.ts";
 import { faviconSvg } from "./brand.ts";
 import { phCapture, phException } from "./posthog.ts";
 import { overviewPage, appPage, auditPage, errorPage, health, tokenCreatedPage } from "./ui.ts";
-import type { App, AuditRow, CheckRow, Env, IncidentRow, Panel, StateRow, Tile, TokensView, User } from "./types.ts";
+import type { ActionFile, App, AuditRow, CheckRow, Env, IncidentRow, Panel, StateRow, Tile, TokensView, User } from "./types.ts";
 
 // Scripts run only from field itself ('self', which also covers Cloudflare's /cdn-cgi/challenge-platform)
 // or inline with this response's nonce. Cloudflare reads the nonce from this header and puts it on the
@@ -88,7 +88,7 @@ async function overview(req: Request, env: Env, user: User): Promise<Response> {
       list.map(async (a): Promise<[string, Tile[]]> => {
         const ad = adapterFor(env, a);
         if (!ad) return [a.id, []];
-        try { return [a.id, await ad.stats(env, a)]; } catch (e) { console.error("stats", a.id, e); return [a.id, []]; }
+        try { return [a.id, await ad.stats(env, a, user)]; } catch (e) { console.error("stats", a.id, e); return [a.id, []]; }
       }),
     ),
   );
@@ -107,7 +107,7 @@ function hideOwnerActions(p: Panel, ownerOnly: string[] | undefined): Panel {
   return { ...p, actions: p.actions?.filter(keep), tables: p.tables.map((t) => ({ ...t, rowActions: t.rowActions?.filter(keep) })) };
 }
 
-async function detail(req: Request, env: Env, user: User, app: App): Promise<Response> {
+async function detail(req: Request, env: Env, user: User, app: App, file?: ActionFile): Promise<Response> {
   const params = new URL(req.url).searchParams;
   const ad = adapterFor(env, app);
   const [state, d1, d7, d30, strip7d, checks, incidents] = await Promise.all([
@@ -122,7 +122,7 @@ async function detail(req: Request, env: Env, user: User, app: App): Promise<Res
   if (ad) {
     try {
       [tiles, panel, tokens] = await Promise.all([
-        ad.stats(env, app),
+        ad.stats(env, app, user),
         ad.panel(env, app, params, user).then((p) => (user.owner ? p : hideOwnerActions(p, ad.ownerOnly))),
         tp && Promise.all([tp.list(env, app, user), tp.fields ? tp.fields(env, app, user) : []])
           .then(([rows, fields]): TokensView => ({ rows, fields, about: tp.about, ownerLabel: tp.ownerLabel, hasOwner: rows.some((r) => r.owner) }))
@@ -134,7 +134,7 @@ async function detail(req: Request, env: Env, user: User, app: App): Promise<Res
       panelError = String((e as Error)?.message || e);
     }
   }
-  return html(appPage(env, { user, app, state, up: { d1, d7, d30 }, strip7d, checks, incidents, tiles, panel, panelError, tokens, params, tz: tz(env) }));
+  return html(appPage(env, { user, app, state, up: { d1, d7, d30 }, strip7d, checks, incidents, tiles, panel, panelError, tokens, params, file, tz: tz(env) }));
 }
 
 async function statusJson(env: Env): Promise<Response> {
@@ -234,14 +234,16 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
     }
     if (m === "POST" && am[3]) {
       const ad = adapterFor(env, app);
-      const fn = ad?.actions?.[am[3]];
+      const fn = typeof ad?.actions === "function" ? ad.actions(am[3]) : ad?.actions[am[3]];
       if (!fn) return html(errorPage(env, 404, "No such action"), 404);
       if (!user.owner && ad?.ownerOnly?.includes(am[3])) return html(errorPage(env, 403, "Only an owner can do that"), 403);
       const form = await req.formData();
       const entry = await auditStart(env, user, app.id, am[3], String(form.get("id") || ""));
       try {
-        const r = await fn(env, app, form, ctx);
+        const r = await fn(env, app, form, ctx, user);
         await auditFinish(env, entry, r.target, r.message);
+        // The file is in the page itself, like a new API token: it is nowhere else, and the page shows the state after the action.
+        if (r.file) return detail(req, env, user, app, r.file);
         return back(here, "ok", r.message);
       } catch (e) {
         await auditFinish(env, entry, null, `error: ${(e as Error)?.message || e}`);

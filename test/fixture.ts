@@ -19,7 +19,7 @@ export const APPS = [
 export async function boot(extra = {}) {
   const deleted = [];
   // Miniflare 5 takes a new options shape; the fixture keeps the v4 one and converts it.
-  const { bindings, ...rest } = extra;
+  const { bindings, serviceBindings, ...rest } = extra;
   const mf = new Miniflare(convertV4MiniflareOptions({ workers: [{
     ...rest,
     name: "field",
@@ -44,6 +44,7 @@ export async function boot(extra = {}) {
       PETAL: async () => new Response("ok"),
       RHIZOME: async () => Response.json({ ok: true }),
       LEAF: async () => Response.json({ ok: true }),
+      ...serviceBindings,
     },
   }, {
     // Stand-in for grow's room: keeps what /init sends until /wipe, and "stuck" rooms refuse.

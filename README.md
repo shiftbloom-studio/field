@@ -23,6 +23,8 @@ field runs as a single Cloudflare Worker behind Cloudflare Access. Every five mi
   | [rhizome](https://github.com/shiftbloom-studio/rhizome) (memory for AI agents) | people, agent clients, active keys, last key use | add an agent client together with its first key; owners add a person with the email they sign in with (rhizome migration `0003_user_email.sql`) |
   | [leaf](https://github.com/shiftbloom-studio/leaf) (pastebin) | pastes, text stored, views, new today, expiring soon | search, filter anonymous pastes, delete a paste (with the optional `LEAF_PASTES` R2 binding) |
 
+  Any other app can bring its own numbers, tables and actions, see [Admin screens an app brings itself](#admin-screens-an-app-brings-itself).
+
 - **API tokens** for the apps that have an API (drop, rhizome and leaf): create a token with a label and an expiry date, see when it was last used, revoke it. The token is shown once, right after it's created, in the response itself (never in a URL or the audit log). The apps store and check only its SHA-256 hash and refuse it once it has expired or was revoked. See [API tokens](#api-tokens).
 - **Token requests** from drop's public form: approve for 90 days or a year, or reject. field only records the decision; drop generates the token when the requester collects it through their private link, so field never sees it.
 - **Protocol** of every admin action, with who did it and when.
@@ -87,7 +89,7 @@ An entry in `APPS`:
   "health": "/health",          // path to probe, default "/"
   "expect": [200],              // optional, default: any 2xx/3xx
   "db": "DROP_DB",              // optional D1 binding to ping
-  "adapter": "drop"             // optional: drop | convert | grow | roots | rhizome | leaf
+  "adapter": "drop"             // optional: drop | convert | grow | roots | rhizome | leaf | remote
 }
 ```
 
@@ -115,6 +117,26 @@ For the admin adapters, add the D1 ids of your apps (and the R2 bucket / queue w
 ### Deploy with Workers Builds
 
 The shiftbloom instance deploys with Workers Builds on every push to `main`, and no API token is stored on GitHub. Connect the repository to the Worker in the Cloudflare dashboard (Settings > Build). `wrangler.jsonc` only holds placeholders like `<your-field-db-id>`, so the build command fills in the real ids from build variables and writes a separate deploy config, and the deploy command runs `npx wrangler deploy` with that config and `--keep-vars`. Your vars and secrets stay in the dashboard and never go into the repository. The build picks up Node 26 from `.node-version`.
+
+## Admin screens an app brings itself
+
+The adapters above read and write the databases of their apps. An app with `"adapter": "remote"` keeps its data to itself: it says over its service binding what to show, and does the work when somebody presses a button.
+
+```jsonc
+"services": [{ "binding": "SHOP", "service": "shop", "entrypoint": "Admin" }]
+// and in APPS
+{ "id": "shop", "name": "shop", "service": "SHOP", "health": "/health", "adapter": "remote" }
+```
+
+| Request | Answer of the app |
+| --- | --- |
+| `GET /stats` | a list of tiles, each with `label` and `value` |
+| `GET /panel` | `{ "actions": [], "tables": [] }`. A row of a table has an `id` and can list in `actions` which of the table's `rowActions` it offers |
+| `POST /actions/<name>` | `{ "target", "message" }` for the audit log and the page, or a file with `content-disposition: attachment; filename="name.zip"`, which the page saves. The form holds the inputs of the action and the `id` of the row |
+
+The shapes are `Tile`, `Action` and `Table` in `src/types.ts`, without the functions. Any status other than 2xx is an error, and its `{ "error": "…" }` is shown to the person.
+
+field sends the person's Access token along as `Cf-Access-Jwt-Assertion` and leaves every decision to the app. So the app has to verify the token against the team domain and the AUD tag of field's Access application, and decide who may see and do what. With a [named entrypoint](https://developers.cloudflare.com/workers/runtime-apis/bindings/service-bindings/rpc/#named-entrypoints) it needs no public address for that. Deploy the app before you add its binding to field.
 
 ## API tokens
 
