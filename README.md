@@ -31,7 +31,7 @@ field runs as a single Cloudflare Worker behind Cloudflare Access. Every five mi
 - **Alerts** by email and/or to a Discord or Slack webhook when something goes down and when it comes back. Each change is sent once, never every five minutes.
 - **Imprint and privacy policy** in English and German (`/imprint`, `/impressum`, `/privacy`, `/datenschutz`), filled from the `OPERATOR` config. They are the only pages reachable without signing in; give them a bypass rule in your Access application.
 - **`/api/status`** as JSON, for scripts and agents (send a Cloudflare Access service token).
-- Placeholders for services that don't exist yet, so the overview already shows what's coming.
+- Placeholder cards for services you add later, so one overview shows your whole line-up.
 
 ## How the checks work
 
@@ -93,7 +93,7 @@ An entry in `APPS`:
 }
 ```
 
-Set `"status": "planned"` for a service that isn't live yet. Adapters switch themselves off when their bindings are missing, so you can run field with only health checks.
+Set `"status": "planned"` for a service you add later. Adapters switch themselves off when their bindings are missing, so you can run field with only health checks.
 
 ## Tech stack
 
