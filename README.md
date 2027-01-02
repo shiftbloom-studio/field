@@ -10,7 +10,7 @@ field runs as a single Cloudflare Worker behind Cloudflare Access. Every five mi
 
 ## Features
 
-- **Overview** of all services with live status, 24-hour uptime strip, response time and the two most useful numbers per app.
+- **Overview** of all services as fields seen from above: one colour per service, its furrows are the last 24 hours, a failed check is a white furrow and red means down. Below it a table with uptime, response time and the two most useful numbers per app.
 - **Detail page** per service: uptime for 24 h / 7 days / 30 days, a 7-day strip, the last checks, incidents and the raw health response.
 - **Admin screens** for the apps that have an adapter:
 
@@ -31,7 +31,7 @@ field runs as a single Cloudflare Worker behind Cloudflare Access. Every five mi
 - **Alerts** by email and/or to a Discord or Slack webhook when something goes down and when it comes back. Each change is sent once, never every five minutes.
 - **Imprint and privacy policy** in English and German (`/imprint`, `/impressum`, `/privacy`, `/datenschutz`), filled from the `OPERATOR` config. They are the only pages reachable without signing in; give them a bypass rule in your Access application.
 - **`/api/status`** as JSON, for scripts and agents (send a Cloudflare Access service token).
-- Placeholder cards for services you add later, so one overview shows your whole line-up.
+- Fallow fields for services you add later, so one overview shows your whole line-up.
 
 ## How the checks work
 

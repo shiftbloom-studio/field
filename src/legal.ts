@@ -24,16 +24,16 @@ function address(o: Operator, lang: string): string {
 
 const css = `
 .legal-page{max-width:68ch;padding:clamp(28px,5vw,56px) 0 0}
-.legal-page h1{margin:10px 0 6px}
+.legal-page h1{margin:8px 0 6px;font-size:clamp(34px,4vw,48px)}
 .legal-page h2{font-size:22px;margin:34px 0 10px}
-.legal-page p,.legal-page address{color:var(--ink);margin:0 0 14px;font-style:normal}
+.legal-page p,.legal-page address{margin:0 0 14px;font-style:normal}
 .legal-page .switch{margin-top:6px}
 `;
 
 function page(env: Env, { lang, title, other, updated, body }: { lang: string; title: string; other: string; updated?: string; body: string }): string {
   const switchLink = lang === "de" ? `<a href="${other}" hreflang="en" lang="en">English version</a>` : `<a href="${other}" hreflang="de" lang="de">Deutsche Fassung</a>`;
-  const html = `<article class="legal-page"><span class="label">${lang === "de" ? "rechtliches" : "legal"}</span><h1>${esc(title)}<em>.</em></h1>
-<p class="muted switch">${updated ? `${esc(updated)} · ` : ""}${switchLink}</p>${body}</article>`;
+  const html = `<article class="legal-page"><span class="label">${lang === "de" ? "rechtliches" : "legal"}</span><h1>${esc(title)}</h1>
+<p class="muted switch">${updated ? `${esc(updated)}, ` : ""}${switchLink}</p>${body}</article>`;
   return layout(env, { title, body: html, extraCss: css, lang });
 }
 

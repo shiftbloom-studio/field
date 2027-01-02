@@ -27,7 +27,7 @@ test("cron records checks, opens an incident after two failures", async () => {
 test("pages render", async () => {
   const home = await (await get("/")).text();
   assert.match(home, /grow is down/);
-  assert.match(home, /coming soon/);
+  assert.match(home, /Coming soon/);
   assert.ok(!home.includes("<b>channel</b>"));
   for (const id of ["drop", "convert", "grow", "roots", "rhizome", "leaf", "petal", "runners"]) {
     const r = await get(`/apps/${id}`);
@@ -228,7 +228,7 @@ test("form posts with Origin: null are judged by Sec-Fetch-Site, never a 500", a
 
 test("overview cards show the app URL and link to its API tokens", async () => {
   const home = await (await get("/")).text();
-  assert.match(home, /class="url mono" href="https:\/\/drop\.test"/);
+  assert.match(home, /href="https:\/\/drop\.test"[^>]*>Open</);
   assert.match(home, /href="\/apps\/drop#tokens">API tokens</);
   assert.doesNotMatch(home, /href="\/apps\/convert#tokens"/);
   assert.match(await (await get("/apps/drop")).text(), /<section id="tokens">/);

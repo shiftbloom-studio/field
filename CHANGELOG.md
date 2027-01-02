@@ -9,6 +9,7 @@ All notable changes to this project are listed here.
 - Actions can ask for a date or a file, and can answer with a file, which the page then saves.
 
 ### Changed
+- New look on every page. The overview shows each service as a field seen from above, with the last 24 hours as furrows, and lists uptime, response time, numbers and links in one table instead of cards. Red is only used for what is down.
 - Status cells show `expired` and `revoked` in the same colours as the list of API tokens.
 - Deleting a grow channel also clears its room. This needs the new `GROW_ROOMS` Durable Object binding from `wrangler.jsonc`; without it field refuses to delete channels.
 
