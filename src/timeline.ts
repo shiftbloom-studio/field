@@ -43,9 +43,11 @@ function bar(r: Span, { x, limit }: Axis, now: number): string {
   const from = r.from == null || r.until == null ? null : x(r.from), until = from === null ? x(now) : x(r.until!);
   const end = last === null ? until : Math.max(until, x(last));
   const open = r.state === "need" && end > until;
+  // The words stand behind the bar where there is room for them, otherwise below it. The axis is 265px wide at least, and 590px on a wide screen.
+  const words = (r.said?.length ?? 0) * 7 + 12, at = Math.max(end, x(now)), fits = (axis: number) => (at / 100) * axis + words <= axis;
   // Behind the axis the scale is another one, so a bar that gets there is broken once.
   return `${from === null ? "" : box(`run${open ? " cut" : ""}`, from, until)}${open ? box("gap", until, end) : ""}${end > LINEAR ? `<i class="break" style="left:${LINEAR + 3}%"></i>` : ""}${
-    r.said ? (end > 66 ? `<span class="said under" style="right:${100 - end}%">${esc(r.said)}</span>` : `<span class="said" style="left:${Math.max(end, x(now))}%">${esc(r.said)}</span>`) : ""
+    r.said ? `<span class="said${fits(265) ? "" : fits(590) ? " tight" : " under"}" style="--at:${at}%;--words:${words}px">${esc(r.said)}</span>` : ""
   }`;
 }
 
@@ -90,19 +92,21 @@ export const timelineCss = `
 .plan .track .gap{background:none;border:1.5px solid var(--need);border-left:0;border-radius:0 2px 2px 0}.plan .need .run{background:var(--need)}.plan .track .cut{border-radius:2px 0 0 2px}
 .plan .off .run{background:none;border:1.5px solid var(--run)}.plan .past .run{background:var(--edge)}
 .plan .track .break{top:50%;bottom:auto;width:5px;height:16px;margin-top:-8px;background:var(--ground);transform:skewX(-18deg)}
-.plan .said{position:absolute;top:50%;z-index:1;margin-top:-11px;padding:0 6px 0 12px;font-size:14px;line-height:22px;white-space:nowrap;background:var(--ground);color:var(--ink60)}.plan .need .said{color:var(--need);font-weight:600}
-.plan .said.under{margin-top:6px;padding:0;line-height:18px;background:none}.plan .track:has(.under) :is(.run,.gap,.break){translate:0 -7px}
+.plan .said{position:absolute;left:var(--at);top:50%;z-index:1;margin-top:-11px;padding:0 6px 0 12px;font-size:14px;line-height:22px;white-space:nowrap;background:var(--ground);color:var(--ink60)}.plan .need .said{color:var(--need);font-weight:600}
+.plan .said.under{left:auto;right:min(100% - var(--at),100% - var(--words));margin-top:6px;padding:0;line-height:18px;background:none}.plan .track:has(.under) :is(.run,.gap,.break){translate:0 -7px}
 .plan .need :is(.what,.last){color:var(--ink)}.plan :is(.off,.past) .who{font-weight:500;color:var(--ink60)}
 .plan .side{position:absolute;top:7px;right:0}
 .plan .tools{display:flex;flex-wrap:wrap;align-items:end;gap:14px 20px;margin-bottom:16px;padding:16px 18px;border-radius:6px;background:var(--meadow)}
 .plan .tools form{flex:none;flex-wrap:nowrap}.plan .tools p{flex:1 1 300px;order:1;align-self:center;margin:0;max-width:64ch;font-size:14px;line-height:1.45;color:var(--ink60)}.plan .tools form:has(.low){order:2;margin-left:auto}
 .plan .add{padding-top:22px}.plan .add label{flex:1 1 180px}.plan label:has([type=date]){flex:0 1 168px}
+@media(min-width:861px) and (max-width:1280px){.plan .said.tight{left:auto;right:min(100% - var(--at),100% - var(--words));margin-top:6px;padding:0;line-height:18px;background:none}.plan .track:has(.tight) :is(.run,.gap,.break){translate:0 -7px}}
 @media(max-width:1080px){.plan{--cols:minmax(150px,190px) 88px 100px minmax(0,1fr) 138px}.plan .ax .tight{display:none}}
+@media(max-width:1020px){.plan .ax :not(.now,.limit){display:none}}
 @media(max-width:860px){
 .plan{border-top:1px solid var(--edge)}.plan .hd{display:none}.plan .lane{padding-block:12px 14px}
-.plan :is(.who,.what,.last){white-space:normal;overflow-wrap:anywhere}.plan .line{grid-template-columns:fit-content(58%) minmax(0,1fr) 138px;gap:2px 10px;min-height:0}.plan .who{grid-column:1/3;padding:0}.plan .what{grid-area:2/1}.plan .last{grid-area:2/2}.plan .what:empty+.last{grid-column:1/3}.plan :is(.what,.last){font-size:14px;padding-right:0}.plan .last span{display:inline}.plan .what:empty{display:none}
-.plan .line>:last-child:not(.track){display:none}.plan .track{grid-column:1/-1;height:44px;margin-top:6px;background:linear-gradient(var(--line),var(--line)) 0 7px/100% 1px no-repeat}.plan .track.bare{height:18px}
+.plan :is(.who,.what,.last){white-space:normal;overflow-wrap:anywhere}.plan .line{--side:148px;display:flex;flex-wrap:wrap;gap:2px 10px;min-height:0;padding-right:var(--side)}.plan .who{flex:0 0 100%;padding:0}.plan :is(.what,.last){font-size:14px;padding-right:0}.plan .last{flex:none}.plan .last span{display:inline}.plan .what:empty{display:none}
+.plan .line>:last-child:not(.track){display:none}.plan .track{flex:0 0 calc(100% + var(--side));height:44px;margin:6px calc(-1*var(--side)) 0 0;background:linear-gradient(var(--line),var(--line)) 0 7px/100% 1px no-repeat}.plan .track.bare{height:18px}
 .plan .track i:not([class]),.plan .track .limit{display:none}.plan .track .now{top:0;bottom:auto;height:15px}
-.plan .track :is(.run,.gap,.break),.plan .track:has(.under) :is(.run,.gap,.break){top:8px;translate:none}.plan .track .said{top:20px;left:0!important;right:auto!important;margin:0;padding:0;line-height:22px;background:none}
+.plan .track :is(.run,.gap,.break),.plan .track:has(.under) :is(.run,.gap,.break){top:8px;translate:none}.plan .track .said{top:20px;left:0;right:auto;margin:0;padding:0;line-height:22px;background:none}
 .plan .side{top:12px}.plan .tools{margin:12px 0 2px;padding:14px}.plan .tools p{flex-basis:100%;order:3}.plan .tools form{flex:1 1 100%}.plan .tools form:has(.low){flex:none;margin-left:0}.plan label:has([type=date]){flex:1 1 170px}.plan .tools label{flex-basis:140px!important}
 }`;
