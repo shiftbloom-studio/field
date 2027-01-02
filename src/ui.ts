@@ -89,9 +89,9 @@ const fileReady = (app: App, f: ActionFile): string =>
 // ---------- overview ----------
 const homeCss = `
 .land{display:block;width:100%;max-width:1920px;height:auto;margin:0 auto}
-.land a,.land a:hover{text-decoration:none}.land a:hover .nm{text-decoration:underline;text-decoration-thickness:2px}
+.land a,.land a:hover{text-decoration:none}.land a:is(:hover,:focus-visible) .nm{stroke:none;text-decoration:underline;text-decoration-thickness:2px}
 .land .nm{font-family:var(--display);font-weight:600;letter-spacing:-.015em}.land .ln{font:500 17px var(--sans)}
-.land a:focus-visible{outline:none}.land a:focus-visible .edge{stroke:#fff}
+.land a:focus-visible{outline:none}.land a:focus-visible g polygon{stroke:#fff;stroke-width:28}
 @media(max-width:1080px){.land .ln{font-size:20px}}
 .services th:first-child{width:34%}.services .svc{display:grid;grid-template-columns:30px minmax(0,1fr);gap:0 14px;align-items:center}
 .services .svc i.plot{width:30px;height:38px;border-radius:3px;transform:skewY(-6deg)}.services .svc small{display:block;font-size:14px;font-weight:450;color:var(--ink60)}
@@ -105,8 +105,8 @@ section>header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:
 .links{display:grid;gap:10px}.links a{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:16px 20px;background:var(--meadow);border-radius:4px;font-weight:600;text-decoration:none}
 .links a:hover{background:#BDD391}.links small{font-size:14px;font-weight:450;color:#35492F}
 @media(max-width:1080px){.two{grid-template-columns:minmax(0,1fr)}.services table{min-width:860px}}
-@media(max-width:720px){.land{display:none}.services table{min-width:0}.services :is(th,td):is(:nth-child(2),:nth-child(3),:nth-child(4)),.services .acts a:not(.btn){display:none}.services th:first-child{width:auto}
-.services .brief{display:block;margin-top:8px;font-size:14px;font-weight:450}.services .strip{height:14px;margin-bottom:4px;gap:1px}.services td{vertical-align:top}.services tbody th{padding-right:14px}
+@media(max-width:720px){.land{display:none}.services table{min-width:0}.services :is(th,td):is(:nth-child(2),:nth-child(3),:nth-child(4)){display:none}.services .acts{flex-direction:column-reverse;align-items:flex-end;gap:12px;font-size:15px}.services th:first-child{width:auto}
+.services .brief{display:block;margin-top:8px;font-size:14px;font-weight:450}.services .strip{height:14px;margin-bottom:4px;gap:1px}.services .brief .tiles2{margin-top:2px;gap:0 14px}.services td{vertical-align:top}.services tbody th{padding-right:14px}
 .inc li{grid-template-columns:minmax(0,1fr) auto}.inc .at{grid-column:1/-1;grid-row:2}.inc .why{grid-column:1/-1}}
 `;
 
@@ -163,9 +163,10 @@ export function overviewPage(
       const st = states[a.id];
       const answer = { up: st?.ms != null ? `${st.ms} ms` : "Up", down: `<span class="bad">Down</span>`, warn: `<span class="shaky">One check failed</span>`, idle: `<span class="muted">Not checked yet</span>` }[p.state];
       const tiles = (stats[a.id] || []).slice(0, 2);
-      return `<tr>${svc(`${st && !st.ok && st.error ? `<small class="bad">${esc(st.error)}</small>` : ""}<div class="brief">${strip(strips[a.id] || empty, tz)}${pct(up24[a.id])}, ${answer}</div>`)}
+      const numbers = tiles.length ? `<div class="tiles2">${tiles.map((t) => `<span>${esc(cap(t.label))} <b>${tileText(t)}</b></span>`).join("")}</div>` : "";
+      return `<tr>${svc(`${st && !st.ok && st.error ? `<small class="bad">${esc(st.error)}</small>` : ""}<div class="brief">${strip(strips[a.id] || empty, tz)}${pct(up24[a.id])}, ${answer}${numbers}</div>`)}
 <td class="num">${pct(up24[a.id])}</td><td class="num">${answer}</td>
-<td><div class="tiles2">${tiles.map((t) => `<span>${esc(cap(t.label))} <b>${tileText(t)}</b></span>`).join("")}</div></td>
+<td>${numbers}</td>
 <td><div class="acts">${tokenApps.has(a.id) ? `<a href="/apps/${esc(a.id)}#tokens">API tokens</a>` : ""}${a.url ? `<a href="${esc(a.url)}" target="_blank" rel="noopener" title="${esc(a.url.replace(/^https:\/\//, "").replace(/\/$/, ""))}">Open</a>` : ""}<a class="btn sm ghost" href="/apps/${esc(a.id)}">${a.adapter ? "Manage" : "Details"}</a></div></td></tr>`;
     })
     .join("");

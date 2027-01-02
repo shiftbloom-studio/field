@@ -93,10 +93,11 @@ function draw(p: Plot, i: number, { shape, from, to }: ReturnType<typeof fields>
   const top = row * ROW, x = Math.max(56, r1(from + 30)), room = Math.min(to, WIDTH - 8) - x - 16;
   const size = r1(Math.max(17, Math.min(30, room / (p.name.length * 0.58))));
   const points = shape.map((c) => c.join(",")).join(" ");
+  // The text has a rim in the colour of its field, so no furrow runs through a letter.
   return `<a href="${esc(p.href)}" aria-label="${esc([p.name, ...p.lines].join(", "))}"><clipPath id="land${i}"><polygon points="${points}"/></clipPath>
 <g clip-path="url(#land${i})"><polygon points="${points}" fill="${fill}"/>${path.good ? `<path d="${path.good}" stroke="${ink}" stroke-opacity=".12" stroke-width="${r1(step * 0.42)}"/>` : ""}${path.bad ? `<path d="${path.bad}" stroke="#fff" stroke-opacity=".9" stroke-width="${r1(step * 0.9)}"/>` : ""}</g>
 <polygon class="edge" points="${points}" fill="none" stroke="${HEDGE}" stroke-width="12" stroke-linejoin="round"/>
-<text fill="${ink}" aria-hidden="true"${path.bad ? ` stroke="${fill}" stroke-width="7" stroke-linejoin="round" paint-order="stroke"` : ""}><tspan class="nm" x="${x}" y="${top + 68}" font-size="${size}">${esc(p.name)}</tspan>${p.lines.slice(0, 2).map((l, k) => `<tspan class="ln" x="${x}" y="${top + 98 + k * 25}">${esc(cut(l, Math.floor(room / 9)))}</tspan>`).join("")}</text></a>`;
+<text fill="${ink}" aria-hidden="true" stroke="${fill}" stroke-width="7" stroke-linejoin="round" paint-order="stroke"><tspan class="nm" x="${x}" y="${top + 68}" font-size="${size}">${esc(p.name)}</tspan>${p.lines.slice(0, 2).map((l, k) => `<tspan class="ln" x="${x}" y="${top + 98 + k * 25}">${esc(cut(l, Math.floor(room / 10.5)))}</tspan>`).join("")}</text></a>`;
 }
 
 /** All fields as one picture of links. */
