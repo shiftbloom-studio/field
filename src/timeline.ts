@@ -100,7 +100,8 @@ export const timelineCss = `
 .plan .tools form{flex:none;flex-wrap:nowrap}.plan .tools p{flex:1 1 300px;order:1;align-self:center;margin:0;max-width:64ch;font-size:14px;line-height:1.45;color:var(--ink60)}.plan .tools form:has(.low){order:2;margin-left:auto}
 .plan .add{padding-top:22px}.plan .add label{flex:1 1 180px}.plan label:has([type=date]){flex:0 1 168px}
 @media(min-width:861px) and (max-width:1280px){.plan .said.tight{left:auto;right:min(100% - var(--at),100% - var(--words));margin-top:6px;padding:0;line-height:18px;background:none}.plan .track:has(.tight) :is(.run,.gap,.break){translate:0 -7px}}
-@media(max-width:1080px){.plan{--cols:minmax(150px,190px) 88px 100px minmax(0,1fr) 138px}.plan .ax .tight{display:none}}
+@media(max-width:1200px){.plan .ax .tight{display:none}}
+@media(max-width:1080px){.plan{--cols:minmax(150px,190px) 88px 100px minmax(0,1fr) 138px}}
 @media(max-width:1020px){.plan .ax :not(.now,.limit){display:none}}
 @media(max-width:860px){
 .plan{border-top:1px solid var(--edge)}.plan .hd{display:none}.plan .lane{padding-block:12px 14px}
