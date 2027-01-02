@@ -7,6 +7,7 @@ All notable changes to this project are listed here.
 ### Added
 - Admin screens that an app brings itself (`"adapter": "remote"`): the app says over its service binding what to show and does the work, field draws it and passes on the person's Access token. See the README.
 - Actions can ask for a date or a file, and can answer with a file, which the page then saves.
+- An app with the `remote` adapter can lead its page with a headline and show a timeline: rows that run from one day to another, with the one that needs something marked. Tables can have actions of their own and show only their first rows.
 
 ### Changed
 - New look on every page. The overview shows each service as a field seen from above, with the last 24 hours as furrows, and lists uptime, response time, numbers and links in one table instead of cards. Red is only used for what is down.

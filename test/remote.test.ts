@@ -43,15 +43,35 @@ async function shop(req) {
   return Response.json({ target: "order 1", message: "Done & dusted." });
 }
 
+/** An app whose own screen leads the page, with rentals on an axis of time. */
+const DAY = 86400, now = Math.floor(Date.now() / 1000);
+const yard = async (req) => {
+  if (new URL(req.url).pathname === "/stats") return Response.json([{ label: "season ends", value: Date.UTC(2099, 1, 1) / 1000, type: "day" }, { label: "open", value: "<i>daily", type: "text" }]);
+  return Response.json({
+    headline: "One boat is <late>",
+    tone: "water",
+    timeline: {
+      title: "Rentals", label: "Boat", limit: Date.UTC(2099, 1, 1) / 1000,
+      rows: [
+        { id: 7, name: "Heron <b>", note: "blue", from: now - 3 * DAY, until: now + 2 * DAY, due: now + 9 * DAY, state: "need", said: "Paid too short", action: { action: "extend", label: "extend" }, more: { note: "Call first.", actions: [{ action: "end", label: "end", confirm: "End it?", danger: true }] } },
+        { id: 8, name: "Ibis", from: now - DAY, until: Date.UTC(2099, 1, 1) / 1000, due: null },
+      ],
+      actions: [{ action: "rent", label: "rent", inputs: [{ name: "boat", placeholder: "boat", required: true }] }],
+    },
+    actions: [{ action: "find", label: "find it", title: "Find a boat", note: "By its number.", inputs: [{ name: "n", placeholder: "number" }] }],
+    tables: [{ title: "Log", columns: [{ key: "what", label: "what" }], rows: ["a", "b", "c"].map((what) => ({ what })), first: 2, actions: [{ action: "clear", label: "clear" }] }],
+  });
+};
+
 let mf, env;
 before(async () => {
   const jwk = { ...(await crypto.subtle.exportKey("jwk", access.publicKey)), kid: "one" };
   ({ mf, env } = await boot({
     bindings: {
-      APPS: [{ id: "shop", name: "shop", service: "SHOP", adapter: "remote" }, { id: "gone", name: "gone", service: "GONE", adapter: "remote" }],
+      APPS: [{ id: "shop", name: "shop", service: "SHOP", adapter: "remote" }, { id: "gone", name: "gone", service: "GONE", adapter: "remote" }, { id: "yard", name: "yard", service: "YARD", adapter: "remote" }],
       DEV_BYPASS_ACCESS: "", ACCESS_TEAM_DOMAIN: "team.example.com", ACCESS_AUD: "field",
     },
-    serviceBindings: { SHOP: shop },
+    serviceBindings: { SHOP: shop, YARD: yard },
     outboundService: async () => Response.json({ keys: [jwk] }),
   }));
 });
@@ -116,4 +136,21 @@ test("the app decides who gets in, and without its binding there is no screen", 
   assert.equal(sent.length, before);
   assert.equal((await get("/", MEMBER)).status, 200);
   assert.doesNotMatch(await (await get("/apps/gone")).text(), /Could not load|<h2>Manage/);
+});
+
+test("an app with a headline leads its page, and the checks of field stay on it", async () => {
+  const page = await (await get("/apps/yard")).text();
+  assert.match(page, /<body class="water">/);
+  assert.match(page, /<h1>One boat is &lt;late&gt;<\/h1>/);
+  assert.match(page, /season ends<\/dt><dd>1 Feb 2099</);
+  assert.match(page, /&lt;i&gt;daily/);
+  assert.match(page, /<li class="lane need">.*Heron &lt;b&gt;.*Paid too short/s);
+  assert.match(page, /actions\/extend"><input type="hidden" name="id" value="7"><button class="btn sm ghost need">Extend/);
+  assert.match(page, /actions\/end" data-confirm="End it\?"><input type="hidden" name="id" value="7">/);
+  assert.match(page, /No last day/);
+  assert.match(page, /actions\/rent"><input type="hidden" name="id" value="\*"><label class="named">Boat<input type="text" name="boat" required>/);
+  assert.match(page, /<section class="box"><h2>Find a boat<\/h2><p>By its number\.<\/p>/);
+  assert.match(page, /<h2>Log<\/h2>.*actions\/clear".*<tbody class="rest"><tr><td class="" data-label="What">.*Show 1 more/s);
+  for (const own of ["Recent checks", "Incidents", "30 days", "Check now"]) assert.ok(page.includes(own), own);
+  assert.doesNotMatch(await (await get("/apps/shop")).text(), /class="water"|class="lead"/, "an app without one keeps the usual page");
 });

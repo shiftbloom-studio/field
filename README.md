@@ -130,11 +130,17 @@ The adapters above read and write the databases of their apps. An app with `"ada
 
 | Request | Answer of the app |
 | --- | --- |
-| `GET /stats` | a list of tiles, each with `label` and `value` |
+| `GET /stats` | a list of tiles, each with `label` and `value`. A `type` says how to show the value: `size`, `time`, `day` or `text` |
 | `GET /panel` | `{ "actions": [], "tables": [] }`. A row of a table has an `id` and can list in `actions` which of the table's `rowActions` it offers |
 | `POST /actions/<name>` | `{ "target", "message" }` for the audit log and the page, or a file with `content-disposition: attachment; filename="name.zip"`, which the page saves. The form holds the inputs of the action and the `id` of the row |
 
-The shapes are `Tile`, `Action` and `Table` in `src/types.ts`, without the functions. Any status other than 2xx is an error, and its `{ "error": "…" }` is shown to the person.
+The shapes are `Tile`, `Action`, `Table` and `Timeline` in `src/types.ts`, without the functions. Any status other than 2xx is an error, and its `{ "error": "…" }` is shown to the person.
+
+With a `headline` in the answer to `/panel` the app's own screen leads the page: the headline says what matters right now, the tiles stand beside it, the `actions` become boxes, and field's checks move to the side. Three more things help there:
+
+- `timeline`: rows that run from one day to another, such as rentals, on one axis of time. A row with the state `need` is marked, has its button in the row and opens its other actions with a click.
+- `actions` of a table, which stand beside its title or under it, and `first`, the number of rows that show at first.
+- `tone`: `"water"` for a blue page instead of the green one.
 
 field sends the person's Access token along as `Cf-Access-Jwt-Assertion` and leaves every decision to the app. So the app has to verify the token against the team domain and the AUD tag of field's Access application, and decide who may see and do what. With a [named entrypoint](https://developers.cloudflare.com/workers/runtime-apis/bindings/service-bindings/rpc/#named-entrypoints) it needs no public address for that. Deploy the app before you add its binding to field.
 
