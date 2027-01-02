@@ -2,6 +2,7 @@ import { WATCHERS } from "./watch.ts";
 import { EXPIRY_CHOICES, tokenState } from "./tokens.ts";
 import { bloom, css, esc } from "./brand.ts";
 import { land, soil, type Plot } from "./land.ts";
+import { fmtDay, timeline, timelineCss } from "./timeline.ts";
 import type { Action, ActionFile, App, AuditRow, Bucket, CheckRow, Column, CreatedToken, Env, Filter, IncidentRow, Link, Panel, Row, StateRow, Table, Tile, TokenField, TokensView, User } from "./types.ts";
 
 type Health = { cls: "idle" | "up" | "down" | "warn"; text: string };
@@ -38,6 +39,16 @@ const stamp = (ts: number, tz: string): string =>
 const timeEl = (ts: unknown, tz: string, none = "–"): string => (ts ? `<time title="${esc(abs(ts, tz))}">${esc(rel(ts))}</time>` : `<span class="muted">${esc(none)}</span>`);
 const dur = (s: number): string => (s < 3600 ? `${Math.max(1, Math.round(s / 60))} min` : s < 86400 ? `${(s / 3600).toLocaleString("en-GB", { maximumFractionDigits: 1 })} h` : `${Math.round(s / 86400)} days`);
 
+const tileText = (t: Tile): string => {
+  switch (t.value == null ? "" : t.type) {
+    case "size": return fmtSize(t.value);
+    case "time": return esc(rel(t.value));
+    case "day": return esc(fmtDay(t.value as number));
+    case "text": return esc(t.value);
+    default: return fmtNum(t.value);
+  }
+};
+
 /** up | warn | down | idle */
 export function health(st: StateRow | null | undefined, app: App | null | undefined): Health {
   if (app?.status === "planned") return { cls: "idle", text: "planned" };
@@ -58,14 +69,14 @@ const strip = (buckets: Pick<Bucket, "up" | "from">[], tz: string): string =>
 
 // ---------- layout ----------
 /** `head` stands in the dark band at the top, `picture` fills its whole width below that. */
-export function layout(env: Env, { title, user, active = "", head = "", picture = "", body, extraCss = "", lang = "en" }: { title: string; user?: User | null; active?: string; head?: string; picture?: string; body: string; extraCss?: string; lang?: string }): string {
+export function layout(env: Env, { title, user, active = "", head = "", picture = "", body, extraCss = "", tone, lang = "en" }: { title: string; user?: User | null; active?: string; head?: string; picture?: string; body: string; extraCss?: string; tone?: Panel["tone"]; lang?: string }): string {
   const source = env.SOURCE_URL || "https://github.com/shiftbloom-studio/field";
   const org = env.ORG_NAME || "shiftbloom studio";
   const here = (name: string) => (active === name ? ` class="on" aria-current="page"` : "");
   return `<!doctype html><html lang="${lang === "de" ? "de" : "en"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(title)} · field</title><meta name="robots" content="noindex"><meta name="theme-color" content="#15281C">
+<title>${esc(title)} · field</title><meta name="robots" content="noindex"><meta name="theme-color" content="${tone === "water" ? "#0C2230" : "#15281C"}">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/fonts.css">
-<style>${css}${extraCss}</style></head><body><div class="sky"><div class="wrap">
+<style>${css}${extraCss}</style></head><body${tone === "water" ? ` class="water"` : ""}><div class="sky"><div class="wrap">
 <header class="top"><a class="brand" href="/" aria-label="field, shiftbloom studio">${bloom({ size: 32 })}<span class="word">field</span><span class="by">shiftbloom studio</span></a>
 <nav aria-label="field"><a href="/"${here("home")}>Overview</a><a href="/audit"${here("audit")}>Audit log</a>${user ? `<span class="who">${esc(user.email)}</span>` : ""}</nav></header>
 ${head}</div>${picture}</div>
@@ -151,7 +162,6 @@ export function overviewPage(
     return { id: a.id, name: a.name, href: `/apps/${a.id}`, state, lines, furrows: (strips[a.id] || empty).map((b) => b.up) };
   });
 
-  const tileText = (t: Tile) => (t.type === "size" ? fmtSize(t.value) : t.type === "time" ? esc(rel(t.value)) : fmtNum(t.value));
   const rank = { down: 0, warn: 1, up: 2, idle: 2, planned: 3 };
   const rows = list
     .map((a, i) => ({ a, i, p: plots[i] }))
@@ -206,6 +216,8 @@ section>header .filters{gap:12px 28px}section>header .filters label{flex-wrap:wr
 td.act:has(input:not([type=hidden])){white-space:normal;& form{display:inline-flex;gap:6px;margin:3px 0}}
 input[type=file]{padding:6px 10px 4px;font-size:14px}input[type=file]::file-selector-button{font:600 14px/1 var(--sans);color:inherit;background:none;border:0;border-right:1px solid var(--edge);padding:6px 12px 6px 4px;margin-right:12px;cursor:pointer}
 .errbox{font:13px/1.5 var(--mono);color:#7A0A26;background:#FFD9E0;border-radius:6px;padding:12px 16px;margin-top:14px;white-space:pre-wrap;word-break:break-word}
+details.rest summary{display:inline-block;padding:12px 0;font-size:15px;font-weight:600;cursor:pointer}details.rest:not([open]) span+span,details.rest[open] span:first-child{display:none}.list:has(details.rest:not([open])) tbody.rest{display:none}
+.list .under{margin-top:18px}label.named{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;min-width:0;font-size:14px;font-weight:500}label.named input{width:100%}
 pre.detail{font:13px/1.5 var(--mono);background:#15281C;color:#EEF5E2;border-radius:6px;padding:14px 16px;overflow:auto;margin:14px 0 0}
 `;
 
@@ -234,29 +246,38 @@ function cell(col: Column, row: Row, tz: string): string {
   }
 }
 
+type Input = NonNullable<Action["inputs"]>[number];
+const inputTag = (i: Input, name: string): string =>
+  `<input type="${esc(i.type || "text")}" name="${esc(i.name)}"${name}${i.value ? ` value="${esc(i.value)}"` : ""}${i.min ? ` min="${esc(i.min)}"` : ""}${i.required ? " required" : ""}${i.maxlength ? ` maxlength="${esc(i.maxlength)}"` : ""}>`;
 /** A date or file input shows no placeholder, so its text stands before it. In a table the button next to it says enough. */
-const actionInput = (i: NonNullable<Action["inputs"]>[number], inTable: boolean): string => {
-  const input = `<input type="${esc(i.type || "text")}" name="${esc(i.name)}" placeholder="${esc(i.placeholder)}" aria-label="${esc(i.placeholder)}"${i.value ? ` value="${esc(i.value)}"` : ""}${i.min ? ` min="${esc(i.min)}"` : ""}${i.required ? " required" : ""}${i.maxlength ? ` maxlength="${esc(i.maxlength)}"` : ""}>`;
+const actionInput = (i: Input, inTable: boolean): string => {
+  const input = inputTag(i, ` placeholder="${esc(i.placeholder)}" aria-label="${esc(i.placeholder)}"`);
   return !inTable && (i.type === "date" || i.type === "file") ? `<label>${esc(i.placeholder)}${input}</label>` : input;
 };
-const actionForm = (appId: string, a: Action, id: unknown, cls = ""): string =>
-  `<form method="post" action="/apps/${esc(appId)}/actions/${esc(a.action)}"${a.inputs?.some((i) => i.type === "file") ? ` enctype="multipart/form-data"` : ""}${a.confirm ? ` data-confirm="${esc(a.confirm)}"` : ""}><input type="hidden" name="id" value="${esc(id)}">${(a.inputs || []).map((i) => actionInput(i, id !== "*")).join("")}<button class="btn sm ${a.danger ? "danger" : "ghost"} ${cls}">${esc(cap(a.label))}</button></form>`;
+/** With its name above it, where there is room for that. */
+const namedInput = (i: Input): string => `<label class="named">${esc(cap(i.placeholder))}${inputTag(i, "")}</label>`;
+const actionForm = (appId: string, a: Action, id: unknown, cls = "", input = (i: Input) => actionInput(i, id !== "*")): string =>
+  `<form method="post" action="/apps/${esc(appId)}/actions/${esc(a.action)}"${a.inputs?.some((i) => i.type === "file") ? ` enctype="multipart/form-data"` : ""}${a.confirm ? ` data-confirm="${esc(a.confirm)}"` : ""}><input type="hidden" name="id" value="${esc(id)}">${(a.inputs || []).map(input).join("")}<button class="btn sm ${a.danger ? "danger" : "ghost"} ${cls}">${esc(cap(a.label))}</button></form>`;
 
-function renderTable(app: App, t: Table, tz: string): string {
+function renderTable(app: App, t: Table, tz: string, lead = false): string {
   const key = t.key || ((r: Row) => r.id);
   const acts = t.rowActions || [];
-  const head = t.columns.map((c) => `<th class="${["num", "size"].includes(c.type!) ? "num" : ""}">${esc(c.label)}</th>`).join("") + (acts.length ? "<th></th>" : "");
+  const num = (c: Column) => (["num", "size"].includes(c.type!) ? "num" : "");
+  const head = t.columns.map((c) => `<th class="${num(c)}">${esc(c.label)}</th>`).join("") + (acts.length ? "<th></th>" : "");
+  const row = (r: Row) =>
+    `<tr>${t.columns.map((c) => `<td class="${num(c)}"${lead && c.label ? ` data-label="${esc(cap(c.label))}"` : ""}>${cell(c, r, tz)}</td>`).join("")}${
+      acts.length ? `<td class="act">${acts.filter((a) => !a.when || a.when(r)).map((a) => actionForm(app.id, a, key(r))).join(" ")}</td>` : ""
+    }</tr>`;
+  const first = t.first ?? Infinity, rest = t.rows.slice(first);
   const rows = t.rows.length
-    ? t.rows
-        .map(
-          (r) =>
-            `<tr>${t.columns.map((c) => `<td class="${["num", "size"].includes(c.type!) ? "num" : ""}">${cell(c, r, tz)}</td>`).join("")}${
-              acts.length ? `<td class="act">${acts.filter((a) => !a.when || a.when(r)).map((a) => actionForm(app.id, a, key(r))).join(" ")}</td>` : ""
-            }</tr>`,
-        )
-        .join("")
+    ? t.rows.slice(0, first).map(row).join("") + (rest.length ? `</tbody><tbody class="rest">${rest.map(row).join("")}` : "")
     : `<tr><td colspan="${t.columns.length + (acts.length ? 1 : 0)}" class="muted" style="padding:22px 0">${esc(t.empty || "Nothing here.")}</td></tr>`;
-  return `<section><header><h3>${esc(cap(t.title))}</h3>${t.note ? `<span class="muted" style="font-size:14px;max-width:60ch">${esc(t.note)}</span>` : `<span class="label">${t.rows.length} rows</span>`}</header><div class="tablewrap"><table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
+  const [beside, under] = [(t.actions || []).filter((a) => !a.inputs?.length), (t.actions || []).filter((a) => a.inputs?.length)];
+  const note = t.note ? `<span class="muted" style="font-size:14px;max-width:60ch">${esc(t.note)}</span>` : lead ? "" : `<span class="label">${t.rows.length} rows</span>`;
+  const title = lead ? `<div><h2>${esc(cap(t.title))}</h2>${note}</div>` : `<h3>${esc(cap(t.title))}</h3>${note}`;
+  return `<section class="list"><header>${title}${beside.map((a) => actionForm(app.id, a, "*")).join("")}</header><div class="tablewrap"><table${lead && t.columns.length > 3 ? ` class="stack"` : ""}><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>${
+    rest.length ? `<details class="rest"><summary><span>Show ${rest.length} more</span><span>Show fewer</span></summary></details>` : ""
+  }${under.map((a) => `<div class="under">${actionForm(app.id, a, "*", "", namedInput)}</div>`).join("")}</section>`;
 }
 
 function renderFilters(filters: Filter[] | undefined, params: URLSearchParams): string {
@@ -283,6 +304,7 @@ export function appPage(
 ): string {
   const h = health(state, app);
   const detail = state?.detail ? (() => { try { return JSON.stringify(JSON.parse(state.detail!), null, 2); } catch { return state.detail; } })() : "";
+  if (panel?.headline) return leadPage(env, { user, app, state, h, detail, up, strip7d, checks, incidents, tiles, panel, tokens, params, file, tz });
   const head = `${file ? fileReady(app, file) : flash(params)}
 <div class="head"><div><span class="label"><a href="/">Overview</a> / ${esc(app.id)}</span><h1>${esc(app.name)}</h1>${app.blurb ? `<p>${esc(app.blurb)}</p>` : ""}</div>
 <div class="acts"><span class="status"><span class="seed ${h.cls}"></span>${cap(h.text)}${state?.since ? ` for ${esc(dur(Date.now() / 1000 - state.since))}` : ""}</span>
@@ -299,7 +321,7 @@ ${app.url ? `<a class="btn sm" href="${esc(app.url)}" target="_blank" rel="noope
 ${state && !state.ok && state.error ? `<div class="errbox">${esc(state.error)}</div>` : ""}${detail ? `<pre class="detail">${esc(detail)}</pre>` : ""}</section>`}
 
 ${tiles?.length ? `<section><header><h2>Numbers</h2></header><div class="tiles">${tiles
-    .map((t) => `<div class="tile${t.warn ? " warn" : ""}"><span class="label">${esc(t.label)}</span><b>${t.type === "size" ? fmtSize(t.value) : t.type === "time" ? esc(rel(t.value)) : fmtNum(t.value)}</b>${t.hint ? `<small>${esc(t.hint)}</small>` : ""}</div>`)
+    .map((t) => `<div class="tile${t.warn ? " warn" : ""}"><span class="label">${esc(t.label)}</span><b>${tileText(t)}</b>${t.hint ? `<small>${esc(t.hint)}</small>` : ""}</div>`)
     .join("")}</div></section>` : ""}
 
 ${panelError ? `<section><div class="errbox">Could not load the admin view: ${esc(panelError)}</div></section>` : ""}
@@ -319,6 +341,57 @@ ${app.status !== "planned" ? `<section><header><h3>Recent checks</h3><span class
       : `<p class="muted">No incidents on record.</p>`
   }</section>` : ""}`;
   return layout(env, { title: app.name, user, head, body, extraCss: appCss + (tokens ? tokenCss : "") });
+}
+
+// ---------- a page that the app's own screen leads ----------
+const leadCss = `
+.water{--ground:#D6E4EB;--ink:#0C2230;--ink60:#3D5263;--line:rgba(12,34,48,.17);--edge:rgba(12,34,48,.45);--meadow:#C0D4DE;--sheet:#F7FAFB;--focus:#0C2230;--run:#1E7F9F}
+.water .sky{background:#0C2230;color:#E9F0F4;color-scheme:dark;--ground:#0C2230;--ink:#E9F0F4;--ink60:#9DB4C2;--line:#20394A;--edge:#56758A;--meadow:#143144;--sheet:#10293A;--focus:#EDB03A;--run:#4E93AF}
+.sky{--need:#EDB03A}:root{--run:#3E8452}.sky{--run:#6E9C5F;--sheet:#1D3526;--meadow:#20392A;color-scheme:dark}
+.water ::selection{background:#9CC3D3;color:#0C2230}.water .strip i{background:var(--run)}.water .strip i.none{background:var(--line)}.water .strip i.mid{background:#D99A1C}.water .strip i.bad{background:var(--bloom)}.water .seed.up{background:var(--run)}
+.sky .wrap{padding-bottom:30px}.top{border-bottom:1px solid var(--line)}
+.lead{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:22px 48px;padding-block:24px 34px}
+.lead h1{margin-top:8px;font-size:clamp(32px,3.2vw,44px);line-height:1.08;overflow-wrap:anywhere}
+.facts{display:flex;flex-wrap:wrap;gap:16px 0;margin:0}.facts div{padding-inline:26px;border-left:1px solid var(--line)}.facts div:first-child{padding-left:0;border:0}.facts div:last-child{padding-right:0}
+.facts dt{font-size:14px;color:var(--ink60)}.facts dt::first-letter{text-transform:uppercase}.facts dd{margin:3px 0 0;font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}.facts small{display:block;font-size:14px;font-weight:450;color:var(--ink60)}.facts .warn dd{color:var(--need)}
+.btn.need{border-color:var(--need);background:var(--need);color:#241700}.btn.need.soft{background:none;color:var(--need)}.btn.low{min-height:40px;padding:0;border:0;border-radius:0;color:var(--red);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}.btn.low:hover{background:none;color:var(--red);text-decoration-thickness:2px}
+.sky form,.list .under form,.box form{display:flex;flex-wrap:wrap;align-items:end;gap:12px}.list .under label{flex:1 1 260px}
+.cols{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:56px clamp(32px,4.5vw,64px);align-items:start;padding-top:44px}.cols>div{display:grid;gap:56px;min-width:0}.cols section{margin:0}.cols h2{font-size:22px}
+.list .tag::first-letter{text-transform:uppercase}.list>header{align-items:start}.list>header div{display:grid;gap:8px}
+.box{padding:20px 22px 22px;border-radius:6px;background:var(--meadow)}.box p{margin:8px 0 14px;font-size:15px;line-height:1.45;color:var(--ink60)}.box label{width:100%}
+.service p{margin:8px 0 0;font-size:15px;color:var(--ink60)}.service .strip{margin-top:16px}.service dl{display:grid;grid-template-columns:1fr auto;gap:7px 16px;margin:16px 0;font-size:15px}.service dt{color:var(--ink60)}.service dd{margin:0;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.service details{border-top:1px solid var(--line)}.service summary{padding:11px 0;font-size:15px;font-weight:500;cursor:pointer}.service details ul{list-style:none;margin:0 0 14px;padding:0}.service li{display:grid;grid-template-columns:1fr auto;gap:2px 14px;padding:7px 0;font-size:14px}.service li span+span{color:var(--ink60);font-variant-numeric:tabular-nums}.service li small{grid-column:1/-1;font-size:14px;color:var(--red);overflow-wrap:anywhere}
+.service pre.detail{margin:0 0 14px;background:var(--meadow);color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}.service .acts{display:flex;flex-wrap:wrap;gap:10px;padding-top:16px;border-top:1px solid var(--line)}
+@media(max-width:1080px){.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:860px){.lead{padding-bottom:24px}.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:16px 20px}.facts div{padding:0;border:0}
+.list td .clip{max-width:none;white-space:normal;overflow-wrap:anywhere}.list td:last-child{text-align:right}.list :is(th,td){padding-right:14px}.list .tag{white-space:normal}
+.stack thead{display:none}.stack tr{display:flex;flex-wrap:wrap;gap:4px 18px;padding:13px 0;border-bottom:1px solid var(--line)}.stack tbody:first-of-type tr:first-child{border-top:1.5px solid currentColor}.stack td{padding:0;border:0;font-size:15px;text-align:left!important}.stack td::before{content:attr(data-label) " ";color:var(--ink60)}.stack td:first-child{flex:1 0 100%;font-weight:600}.stack td:first-child::before{content:none}.stack td:empty{display:none}.stack td.act{flex:1 0 100%;padding-top:6px}}
+`;
+
+function leadPage(
+  env: Env,
+  { user, app, state, h, detail, up, strip7d, checks, incidents, tiles, panel, tokens, params, file, tz }: {
+    user: User; app: App; state: StateRow | null; h: Health; detail: string | null; up: Record<"d1" | "d7" | "d30", Record<string, number | null>>; strip7d: Bucket[];
+    checks: CheckRow[]; incidents: IncidentRow[]; tiles: Tile[] | null; panel: Panel; tokens: TokensView | null | undefined; params: URLSearchParams; file?: ActionFile; tz: string;
+  },
+): string {
+  const form = (a: Action, id: unknown, cls = "") => actionForm(app.id, a, id, cls, namedInput);
+  const since = state?.since ? ` for ${esc(dur(Date.now() / 1000 - state.since))}` : "";
+  const head = `${file ? fileReady(app, file) : flash(params)}${state && !state.ok ? `<div class="flash err"><span class="seed ${h.cls}"></span>${esc(cap(h.text))}${since}${state.error ? `: ${esc(state.error)}` : ""}</div>` : ""}
+<div class="lead"><div><span class="label"><a href="/">Overview</a> / ${esc(cap(app.name))}</span><h1>${esc(panel.headline)}</h1></div>
+${tiles?.length ? `<dl class="facts">${tiles.map((t) => `<div${t.warn ? ` class="warn"` : ""}><dt>${esc(t.label)}</dt><dd>${tileText(t)}${t.hint ? `<small>${esc(t.hint)}</small>` : ""}</dd></div>`).join("")}</dl>` : ""}</div>
+${panel.timeline ? timeline(panel.timeline, form) : ""}`;
+  const shut = (title: string, body: string) => `<details><summary>${title}</summary>${body}</details>`;
+  const service = app.status === "planned" ? "" : `<section class="service"><h2>Service ${esc(h.text)}${since}</h2>${app.blurb ? `<p>${esc(app.blurb)}</p>` : ""}
+${strip(strip7d, tz)}<div class="axis"><span class="label">7 days ago</span><span class="label">now</span></div>
+<dl><dt>Last 24 hours</dt><dd>${pct(up.d1[app.id])}</dd><dt>7 days</dt><dd>${pct(up.d7[app.id])}</dd><dt>30 days</dt><dd>${pct(up.d30[app.id])}</dd><dt>Last answer${state?.status ? `, HTTP ${state.status}` : ""}</dt><dd>${state?.ms != null ? `${state.ms} ms` : "–"}</dd></dl>
+${shut("Recent checks", checks.length ? `<ul>${checks.map((c) => `<li><span class="status"><span class="seed ${c.ok ? "up" : "down"}"></span>${c.ok ? "OK" : "Failed"}${c.status ? `, HTTP ${c.status}` : ""}</span><span>${c.ms != null ? `${c.ms} ms, ` : ""}${timeEl(c.ts, tz)}</span>${c.error ? `<small>${esc(c.error)}</small>` : ""}</li>`).join("")}</ul>` : `<p>No checks yet.</p>`)}
+${shut("Incidents", incidents.length ? `<ul>${incidents.map((x) => `<li><span>${timeEl(x.started_at, tz)}</span><span>${x.resolved_at ? dur(x.resolved_at - x.started_at) : "ongoing"}</span>${x.error ? `<small>${esc(x.error)}</small>` : ""}</li>`).join("")}</ul>` : `<p>No incidents on record.</p>`)}
+${detail ? shut("Last answer in full", `<pre class="detail">${esc(detail)}</pre>`) : ""}
+<div class="acts"><form method="post" action="/apps/${esc(app.id)}/check"><button class="btn sm ghost">Check now</button></form>${app.url ? `<a class="btn sm ghost" href="${esc(app.url)}" target="_blank" rel="noopener">Open</a>` : ""}</div></section>`;
+  const body = `<div class="cols"><div>${renderFilters(panel.filters, params)}${panel.tables.map((t) => renderTable(app, t, tz, true)).join("")}${tokens ? renderTokens(app, tokens, tz) : ""}</div>
+<div>${(panel.actions || []).map((a) => `<section class="box"><h2>${esc(a.title || cap(a.label))}</h2>${a.note ? `<p>${esc(a.note)}</p>` : ""}${form(a, "*")}</section>`).join("")}${service}</div></div>`;
+  return layout(env, { title: app.name, user, head, body, tone: panel.tone, extraCss: appCss + leadCss + (panel.timeline ? timelineCss : "") + (tokens ? tokenCss : "") });
 }
 
 // ---------- API tokens ----------

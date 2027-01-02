@@ -174,7 +174,8 @@ export interface Tile {
   label: string;
   value: unknown;
   hint?: string;
-  type?: "size" | "time";
+  /** `time` and `day` take unix seconds: how far away it is, or the day itself. */
+  type?: "size" | "time" | "day" | "text";
   warn?: boolean;
 }
 
@@ -195,6 +196,9 @@ export interface Action {
   inputs?: { name: string; placeholder: string; type?: "text" | "email" | "date" | "file"; value?: string; min?: string; required?: boolean; maxlength?: number }[];
   confirm?: string;
   danger?: boolean;
+  /** On a page with a headline, an action of the page is a box of its own. These two stand above its form. */
+  title?: string;
+  note?: string;
   when?: (row: Row) => unknown;
 }
 
@@ -206,6 +210,41 @@ export interface Table {
   columns: Column[];
   rows: Row[];
   rowActions?: Action[];
+  /** Actions for the whole table. Those without inputs stand beside its title, the others under it. */
+  actions?: Action[];
+  /** How many rows show at first. The others open with a click. */
+  first?: number;
+}
+
+/** Things that run from one day to another, one row each, on one axis of time. All times are unix seconds, days are in UTC. */
+export interface Timeline {
+  title: string;
+  /** What a row is, as the heading of the names. */
+  label: string;
+  empty?: string;
+  rows: Span[];
+  /** The day that nothing here runs past. */
+  limit?: number;
+  actions?: Action[];
+}
+
+export interface Span {
+  id: unknown;
+  name: string;
+  note?: string;
+  /** The bar. Without it nothing runs yet. */
+  from?: number | null;
+  until?: number | null;
+  /** The last day it is meant to run, null for none. What the bar leaves open up to then is drawn as a frame. */
+  due: number | null;
+  /** need: somebody has to do something, off: stopped, but it runs on until its end, past: over. */
+  state?: "need" | "off" | "past";
+  /** A few words beside the bar. */
+  said?: string;
+  /** The button in the row. */
+  action?: Action;
+  /** What opens with a click on the row. */
+  more?: { note?: string; actions: Action[]; open?: boolean };
 }
 
 export type Filter =
@@ -214,6 +253,11 @@ export type Filter =
   | { name: string; type: "check"; label: string };
 
 export interface Panel {
+  /** What matters most right now. With a headline the app's own screen leads the page, and field's checks stand beside it. */
+  headline?: string;
+  /** The colours of the page: the meadow of field, or water. */
+  tone?: "water";
+  timeline?: Timeline;
   filters?: Filter[];
   actions?: Action[];
   tables: Table[];

@@ -14,7 +14,7 @@ TypeScript with erasable syntax only (no enums or namespaces; imports use `.ts` 
 - `src/health.ts` probes, uptime, incidents; `src/watch.ts` account watchers (Workers AI usage, Access changes, Workers Builds).
 - `src/adapters/` one file per app (`drop`, `convert`, `grow`, `roots`, `rhizome`, `leaf`) exporting `binds`, `stats()`, `panel()`, `actions`; `index.ts` registers them. `remote` is for apps that bring their own screen over their service binding. `src/tokens.ts` API-token forms.
 - `src/config.ts` reads `APPS`/`LINKS` from vars; `src/types.ts` holds `Env` and the `Adapter` type.
-- `src/ui.ts`, `land.ts`, `assets.ts`, `bloom.ts`, `brand.ts`, `legal.ts` (imprint/privacy EN+DE), `posthog.ts`.
+- `src/ui.ts`, `land.ts`, `timeline.ts`, `assets.ts`, `bloom.ts`, `brand.ts`, `legal.ts` (imprint/privacy EN+DE), `posthog.ts`.
 - `migrations/` D1 schema for field-db; `test/` smoke, roles, remote, watch, alert, posthog tests with a fake-app fixture.
 
 ## Commands
@@ -40,7 +40,7 @@ The shiftbloom instance deploys with Workers Builds on push to `main` (no API to
 - Conventional Commits, squash merge, English, Node 26.
 - New admin features are adapters. Destructive actions need a `confirm` text and are written to the audit log automatically. Add a case to `test/smoke.test.ts` for new actions.
 - Adapters switch themselves off when their bindings are missing; keep that behaviour.
-- The look is field's own: dark hedges, pale meadow, one colour per service (`src/land.ts` draws the overview's picture, `src/brand.ts` holds the shared styles). Bloom Red (`--bloom`, `--red`) marks what is down, failed or destructive, nothing else. Pages get a per-response CSP nonce; all dynamic text goes through `esc()`.
+- The look is field's own: dark hedges, pale meadow, one colour per service (`src/land.ts` draws the overview's picture, `src/brand.ts` holds the shared styles). Bloom Red (`--bloom`, `--red`) marks what is down, failed or destructive, nothing else. On a page that an app leads (`headline` in its panel) amber (`--need`) marks the one thing that needs somebody. Pages get a per-response CSP nonce; all dynamic text goes through `esc()`.
 - Update `CHANGELOG.md` and the README config table when adding vars.
 
 ## Gotchas
