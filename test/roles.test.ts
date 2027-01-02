@@ -40,7 +40,7 @@ test("member sees only their own rhizome keys and clients", async () => {
 
 test("member's agent client table lists only their own clients", async () => {
   const html = await (await get("/apps/rhizome")).text();
-  const start = html.indexOf("<h3>agent clients</h3>");
+  const start = html.indexOf("<h3>Agent clients</h3>");
   assert.ok(start > 0);
   const panel = html.slice(start, html.indexOf("</table>", start));
   assert.match(panel, /codex \(openai\)/);
